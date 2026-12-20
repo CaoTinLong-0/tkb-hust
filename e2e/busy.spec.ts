@@ -116,10 +116,25 @@ test('lớp đã chọn rơi vào giờ bận: cảnh báo trên lịch và ở 
   await expect(hit).toHaveCount(0);
   await add(page, [3], '08:00', '10:00');
   await expect(hit).toHaveCount(1); // chỉ buổi T3, không phải T5
-  await expect(hit).toContainText('Giờ bận');
+  await expect(hit).toHaveCSS('background-image', /repeating-linear-gradient/);
   await expect(hit).toHaveAttribute('aria-label', /Thứ 3.*vào giờ bận/);
   await expect(page.locator('.state.soft')).toHaveText('Vào giờ bận: T3 06:45');
   await page.click('[data-busy-del="0"]');
   await expect(hit).toHaveCount(0);
   await expect(page.locator('.state.soft')).toHaveCount(0);
+});
+
+test('vừa trùng lịch vừa vào giờ bận: giữ viền đỏ của trùng lịch', async ({ page }) => {
+  await page.fill('#codeInput', 'MI1114 SSH1111');
+  await page.click('#addForm button[type=submit]');
+  await page.click('button[data-act="toggle"][data-k="MI1114|CT CHUẨN"]');
+  await page.click('button[data-act="toggle"][data-k="SSH1111|CT CHUẨN"]');
+  await page.click('[data-u="160010"]'); // T3, T5 06:45
+  await page.click('[data-u="160051"]'); // T5 06:45 -> trùng
+  const look = (sel: string) => page.locator(sel).first().evaluate(el => { const c = getComputedStyle(el); return [c.borderTopColor, c.outlineColor]; });
+  const red = await look('.blk.clash');
+  await add(page, [3, 5], '06:00', '08:00');
+  await expect(page.locator('.blk.clash.busy-hit')).toHaveCount(2);
+  expect(await look('.blk.clash.busy-hit')).toEqual(red);
+  expect(await look('.blk.busy-hit:not(.clash)')).not.toEqual(red);
 });

@@ -23,7 +23,7 @@ file TKB không được gửi đi đâu cả.
    - Bấm "🔓 Khóa" để giữ một lớp khi tự xếp hoặc "Bỏ chọn tất cả".
    - **Giờ bận**: mở "Giờ bận và tùy chọn tự xếp" để nghỉ cả buổi (sáng / chiều) hoặc thêm khung giờ không muốn học,
      vd T3, T5 từ 15:00 đến 17:30. Lịch tô xám các giờ này; lớp lấn vào dù chỉ vài phút cũng tính là vướng.
-     Lớp đã chọn mà rơi vào giờ bận thì có nhãn vàng trên lịch và cảnh báo ở môn đó.
+     Lớp đã chọn mà rơi vào giờ bận thì được gạch chéo, viền vàng trên lịch và cảnh báo ở môn đó.
 5. **Tự xếp lớp còn trống** (tùy chọn): máy tìm nhiều phương án không trùng, chấm điểm theo tiêu chí bạn chọn
    (ít ngày lên trường, ít giờ trống, tránh tiết 1, tránh buổi tối). Bấm Trước / Sau để duyệt, "Áp dụng" để dùng.
    Nếu không xếp được, trang chỉ ra môn bị chặn và lớp gây chặn.

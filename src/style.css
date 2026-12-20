@@ -25,6 +25,7 @@
   --on-accent: light-dark(#ffffff, var(--navy));
   --accent-soft: light-dark(var(--pale-blue), #211b00);                      /* lớp đang chọn */
   --note: light-dark(#fffae5, #211b00);                                      /* background-warning */
+  --busy: light-dark(#e0a800, var(--yellow));                                /* lớp vào giờ bận */
   --danger: light-dark(#e91c11, #e85d7f);                                    /* danger */
   --danger-text: light-dark(#be1809, #e85d7f);                               /* feedback-error */
   --danger-soft: light-dark(#fbf1f0, #280503);                               /* background-error */
@@ -313,7 +314,6 @@ label { font-weight: 700; }
   color: #fff; background: var(--c); border: 2px solid var(--ink); border-radius: 4px; cursor: pointer; box-shadow: 2px 2px 0 var(--ink);
   transition: transform .1s;
 }
-.blk em { flex: none; margin: -3px -6px 2px; padding: 0 6px; background: var(--yellow); color: var(--navy); font-size: 11px; font-style: normal; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .blk:hover, .blk:focus-visible { transform: translate(-1px, -1px); z-index: 4; }
 .blk:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
 .blk > * { flex: none; }
@@ -321,6 +321,10 @@ label { font-weight: 700; }
 .blk span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .blk.short span:nth-child(n+4) { display: none; }
 .blk.ghost { background: color-mix(in srgb, var(--c) 14%, var(--bg)); color: var(--ink); border: 2px dashed var(--c); border-left-width: 5px; border-left-style: solid; box-shadow: none; z-index: 2; }
+/* vào giờ bận: gạch chéo như trùng lịch nhưng viền vàng; vừa bận vừa trùng thì chỉ hiện kiểu trùng (đỏ) */
+.blk.busy-hit:not(.clash) { --hatch: rgba(255, 255, 255, .22); border-color: var(--busy); background-image: repeating-linear-gradient(45deg, var(--hatch) 0 6px, transparent 6px 12px); }
+.blk.busy-hit:not(.clash, :focus-visible) { outline: 2px solid var(--busy); }
+.blk.ghost.busy-hit:not(.clash) { --hatch: color-mix(in srgb, var(--c) 22%, transparent); }
 .blk.clash { border-color: var(--danger); outline: 2px solid var(--danger); background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.22) 0 6px, transparent 6px 12px); }
 .blk.ghost.clash { color: var(--danger); border-color: var(--danger); background: var(--danger-soft); }
 

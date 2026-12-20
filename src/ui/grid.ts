@@ -77,7 +77,7 @@ export function renderGrid(): void {
       const label = `${b.co.hp} ${b.co.name}, lớp ${b.s.classId}${b.s.type ? ' ' + b.s.type : ''}, ${slotText(b.s)}${b.clash ? ', bị trùng lịch' : ''}${busy ? ', vào giờ bận' : ''}${b.ghost ? ', đang xem trước' : ''}`;
       return `<div class="blk ${b.ghost ? 'ghost' : ''} ${b.clash ? 'clash' : ''} ${short ? 'short' : ''} ${busy ? 'busy-hit' : ''}" data-k="${esc(b.co.key)}" ${b.ghost ? '' : 'role="button" tabindex="0"'} aria-label="${esc(label)}" title="${esc(b.co.hp + ' ' + b.co.name + '\n' + b.s.classId + ' ' + (b.s.type || '') + '\n' + slotText(b.s) + (busy ? '\nVào giờ bận' : ''))}"
         style="top:${y(b.s.start)}px;height:${(b.s.end - b.s.start) * ppm}px;left:calc(${b.lane! * w}% + 2px);width:calc(${w}% - 4px);--c:${colorOf(b.co.key)}">
-        ${busy ? `<em>${b.lanes! > 1 ? 'Bận' : 'Giờ bận'}</em>` : ''}<b>${esc(b.co.hp)}</b><span>${esc(b.s.classId)}${b.s.type ? ' · ' + esc(b.s.type) : ''}</span><span>${fmt(b.s.start)}–${fmt(b.s.end)}</span><span>${esc(b.s.room)}</span>${b.s.weeksText ? `<span>T.${esc(b.s.weeksText)}</span>` : ''}</div>`;
+        <b>${esc(b.co.hp)}</b><span>${esc(b.s.classId)}${b.s.type ? ' · ' + esc(b.s.type) : ''}</span><span>${fmt(b.s.start)}–${fmt(b.s.end)}</span><span>${esc(b.s.room)}</span>${b.s.weeksText ? `<span>T.${esc(b.s.weeksText)}</span>` : ''}</div>`;
     }).join('') + '</div>';
   }
   $('grid').innerHTML = html;
