@@ -1,21 +1,34 @@
-/* Phong cách và hệ màu kiểu Codecademy: chữ đậm, viền navy dày, bóng đổ cứng lệch, nút "nảy" khi rê chuột.
-   Navy #10162F, tím hyper #3A10E5 (nút chính), vàng #FFD300 (điểm nhấn); chế độ tối nền navy, nút vàng. Font Archivo. */
+/* Phong cách và hệ màu lấy đúng theo design system Gamut của Codecademy (gamut-styles: colors.ts, themes/core.ts):
+   chữ đậm, viền navy dày, bóng đổ cứng lệch, nút "nảy" khi rê chuột. Font Archivo.
+   Sáng: nền trắng, khối nền beige, chữ navy, nút hyper. Tối: nền navy, khối nền navy-900, chữ trắng, nút vàng. */
 :root {
   color-scheme: light dark;
-  --navy: #10162f;
-  --yellow: #ffd300;
-  --bg: light-dark(#ffffff, var(--navy));
-  --ink: light-dark(var(--navy), #ffffff);
-  --mute: light-dark(#575c74, #b4b8cc);
-  --line: light-dark(#d6d9e6, #353c5e);
-  --soft: light-dark(#f5f7ff, #1b2242);
-  --accent: light-dark(#3a10e5, var(--yellow));
+  /* màu gốc Gamut */
+  --navy: #10162f;      /* navy-800 */
+  --navy-900: #0a0d1c;
+  --hyper: #3a10e5;     /* hyper-500 */
+  --hyper-400: #5533ff;
+  --yellow: #ffd300;    /* yellow-500 */
+  --yellow-400: #cca900;
+  --beige: #fff0e5;
+  --pale-blue: #f5fcff;
+  /* vai trò (themes/core.ts) */
+  --bg: light-dark(#ffffff, var(--navy));                                   /* background */
+  --band: light-dark(var(--beige), var(--navy-900));                         /* background-primary */
+  --ink: light-dark(var(--navy), #ffffff);                                   /* text, border-primary, shadow */
+  --mute: light-dark(rgba(16, 22, 47, .75), rgba(255, 255, 255, .65));       /* text-secondary */
+  --line: light-dark(rgba(16, 22, 47, .28), rgba(255, 255, 255, .2));        /* border-tertiary */
+  --soft: light-dark(var(--pale-blue), rgba(255, 255, 255, .04));            /* background nhẹ */
+  --hover: light-dark(rgba(16, 22, 47, .12), rgba(255, 255, 255, .09));      /* background-hover */
+  --accent: light-dark(var(--hyper), var(--yellow));                         /* primary */
+  --accent-hover: light-dark(var(--hyper-400), var(--yellow-400));           /* primary-hover */
   --on-accent: light-dark(#ffffff, var(--navy));
-  --accent-soft: light-dark(#efebff, #2f2c1c);
-  --note: light-dark(#fffae5, #2a2716);
-  --danger: light-dark(#e91c11, #ff6b61);
-  --danger-soft: light-dark(#fff0ef, #3a1a24);
-  --ok: light-dark(#008a27, #5bd96c);
+  --accent-soft: light-dark(var(--pale-blue), #211b00);                      /* lớp đang chọn */
+  --note: light-dark(#fffae5, #211b00);                                      /* background-warning */
+  --danger: light-dark(#e91c11, #e85d7f);                                    /* danger */
+  --danger-text: light-dark(#be1809, #e85d7f);                               /* feedback-error */
+  --danger-soft: light-dark(#fbf1f0, #280503);                               /* background-error */
+  --ok: light-dark(#008a27, #aee938);                                        /* feedback-success */
   --hour: 52px;
   --sh: 4px 4px 0 var(--ink);
   --b: 2px solid var(--ink);
@@ -37,6 +50,7 @@ button {
 button:hover { transform: translate(-2px, -2px); box-shadow: var(--sh); }
 button:active { transform: translate(0, 0); box-shadow: none; }
 button.primary { background: var(--accent); border-color: var(--ink); color: var(--on-accent); }
+button.primary:hover { background: var(--accent-hover); }
 button.small { min-height: 34px; padding: 0 12px; font-size: 13px; }
 button.ghost { border-color: var(--line); }
 button.ghost:hover { border-color: var(--ink); }
@@ -48,7 +62,7 @@ label { font-weight: 700; }
 /* ---------- đầu trang ---------- */
 .bar-top {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 10px clamp(16px, 3vw, 32px); background: var(--navy); color: #fff; border-bottom: 4px solid var(--yellow);
+  padding: 10px clamp(16px, 3vw, 32px); background: light-dark(var(--navy), var(--navy-900)); color: #fff; border-bottom: 4px solid var(--yellow);
 }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font-weight: 800; font-size: 17px; }
 .logo { display: grid; place-items: center; width: 38px; height: 38px; background: var(--yellow); color: var(--navy); font-weight: 900; font-size: 13px; letter-spacing: .04em; border-radius: 4px; }
@@ -59,9 +73,9 @@ label { font-weight: 700; }
 .theme button[aria-pressed="true"] { background: var(--yellow); color: var(--navy); }
 .badge { font-size: 12px; font-weight: 800; letter-spacing: .12em; border: 2px solid #fff; padding: 2px 8px; border-radius: 4px; }
 
-.hero { padding: 28px clamp(16px, 3vw, 32px) 18px; }
+.hero { padding: 32px clamp(16px, 3vw, 32px) 26px; background: var(--band); border-bottom: var(--b); margin-bottom: 20px; }
 .hero h1 { margin: 0; font-size: clamp(30px, 4.4vw, 54px); line-height: 1.02; font-weight: 900; font-stretch: 115%; letter-spacing: -.01em; max-width: 22ch; }
-.hero mark { background: linear-gradient(transparent 62%, light-dark(var(--yellow), #5c4d00) 62%); color: inherit; padding: 0 .08em; }
+.hero mark { background: linear-gradient(transparent 62%, light-dark(var(--yellow), var(--hyper)) 62%); color: inherit; padding: 0 .08em; }
 .hero p { margin: 10px 0 0; color: var(--mute); max-width: 72ch; font-size: 16px; }
 
 /* ---------- bố cục ---------- */
@@ -127,7 +141,7 @@ label { font-weight: 700; }
 .states { display: grid; gap: 2px; margin-top: 6px; }
 .state { font-size: 13px; font-weight: 700; }
 .state.ok::before { content: "✓ "; color: var(--ok); }
-.state.warn { color: var(--danger); }
+.state.warn { color: var(--danger-text); }
 .state.warn::before { content: "! "; }
 .course .btns { display: flex; gap: 6px; flex-direction: column; align-items: stretch; }
 .course.missing { opacity: .7; }

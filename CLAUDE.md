@@ -6,7 +6,8 @@
 - Viết test cho logic (đọc file, ghép lớp, trùng lịch, tự xếp) trước khi viết giao diện.
 - Dữ liệu test: tạo fixture bằng script trong `test/fixtures`. Không commit file TKB thật của trường.
   Nếu có file thật trong thư mục, chỉ đọc để kiểm tra, không sửa.
-- Giao diện và chữ hiển thị bằng tiếng Việt. Hệ màu kiểu Codecademy: navy `#10162F`, tím `#3A10E5` (nút chính),
-  vàng `#FFD300` (điểm nhấn), nền trắng; chế độ tối nền navy, nút vàng. Đỏ chỉ dùng cho báo trùng/lỗi. Font Archivo.
+- Giao diện và chữ hiển thị bằng tiếng Việt. Hệ màu theo design system Gamut của Codecademy (biến màu ở đầu
+  `src/style.css`): sáng = nền trắng, khối beige `#FFF0E5`, chữ navy `#10162F`, nút hyper `#3A10E5`;
+  tối = nền navy, khối `#0A0D1C`, chữ trắng, nút vàng `#FFD300`. Đỏ chỉ dùng cho báo trùng/lỗi. Font Archivo.
 - Mọi giá trị lấy từ file Excel phải hiển thị bằng `textContent` hoặc được escape, không chèn thẳng vào HTML.
 - Không thêm thư viện nặng nếu không cần; không dùng framework UI.

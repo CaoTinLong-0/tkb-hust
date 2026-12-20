@@ -7,8 +7,8 @@ export interface Data { classes: Map<string, ClassInfo>; courses: Map<string, Co
 export interface Pick { co: Course; c: Component; u: Unit }
 export interface Preview { k: string; c: string; u: string }
 
-// màu từng môn trên lưới (chữ trắng đọc được); không dùng đỏ để khỏi lẫn với báo trùng
-export const COLORS = ['#3a10e5', '#008a27', '#c24e00', '#1557ff', '#b0129a', '#00788a', '#8a5a00', '#3c4b8c', '#2d6a4f', '#7e1fd1'];
+// màu từng môn trên lưới, lấy từ bảng màu Gamut (chữ trắng đọc được); không dùng đỏ để khỏi lẫn với báo trùng
+export const COLORS = ['#3a10e5', '#008a27', '#d14900', '#1557ff', '#ca00d1', '#006d82', '#8a7300', '#616161'];
 export const DAYS = [2, 3, 4, 5, 6, 7, 8];
 
 export const ctx = {
