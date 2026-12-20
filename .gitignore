@@ -7,3 +7,4 @@ test/fixtures/out/
 test-results/
 playwright-report/
 .DS_Store
+public/ocr/

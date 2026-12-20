@@ -114,30 +114,37 @@ function renderPickers(co: Course, list: Pick[], offS: Set<string>): string {
   </div>`;
 }
 
+/** Thêm các học phần theo mã; mã mở ở nhiều chương trình thì hỏi chọn. */
+export function addCodes(codes: string[]): void {
+  const data = ctx.data;
+  if (!data) return;
+  const s = ctx.state;
+  const miss: string[] = [], multi: Course[][] = [];
+  for (const code of new Set(codes)) {
+    const found = [...data.courses.values()].filter(co => co.hp === code && (!s.prog || co.prog === s.prog));
+    if (!found.length) miss.push(code);
+    else if (found.length === 1) addCourse(found[0].key);
+    else multi.push(found);
+  }
+  let html = '';
+  if (miss.length) html += `<div>Không có lớp nào của ${esc(miss.join(', '))}${s.prog ? ' trong chương trình ' + esc(s.prog) : ''}.</div>`;
+  for (const f of multi) {
+    html += `<div>${esc(f[0].hp)} mở ở nhiều chương trình, chọn một:</div><div class="row">${f.map(co => `<button class="small" type="button" data-add="${esc(co.key)}">${esc(co.prog)} (${co.classes.length} lớp)</button>`).join('')}</div>`;
+  }
+  say(html, true);
+  ctx.renderAll();
+}
+
 export function initCourses(): void {
   const s = ctx.state;
   $('addForm').addEventListener('submit', e => {
     e.preventDefault();
-    const data = ctx.data;
-    if (!data) return say('Hãy mở file TKB trước.');
     const input = $<HTMLInputElement>('codeInput');
+    if (!ctx.data) return say('Hãy mở file TKB trước.');
     const codes = input.value.toUpperCase().split(/[\s,;—-]+/).filter(x => CODE_RE.test(x));
     if (!codes.length) return say('Nhập mã học phần, ví dụ IT3100.');
-    const miss: string[] = [], multi: Course[][] = [];
-    for (const code of codes) {
-      const found = [...data.courses.values()].filter(co => co.hp === code && (!s.prog || co.prog === s.prog));
-      if (!found.length) miss.push(code);
-      else if (found.length === 1) addCourse(found[0].key);
-      else multi.push(found);
-    }
-    let html = '';
-    if (miss.length) html += `<div>Không có lớp nào của ${esc(miss.join(', '))}${s.prog ? ' trong chương trình ' + esc(s.prog) : ''}.</div>`;
-    for (const f of multi) {
-      html += `<div>${esc(f[0].hp)} mở ở nhiều chương trình, chọn một:</div><div class="row">${f.map(co => `<button class="small" type="button" data-add="${esc(co.key)}">${esc(co.prog)} (${co.classes.length} lớp)</button>`).join('')}</div>`;
-    }
-    say(html, true);
+    addCodes(codes);
     input.value = '';
-    ctx.renderAll();
   });
   $('msg').addEventListener('click', e => {
     const b = (e.target as Element).closest<HTMLElement>('[data-add]');

@@ -52,6 +52,13 @@ Thứ, Thời_gian, BĐ, KT, Kíp, Tuần, Phòng, Cần_TN, SLĐK, SL_Max, Tr�
 lớp buổi tối, tuần lẻ `3,5,7`, lớp CN. Tất cả đọc đúng số lớp, số buổi, giờ, tuần.
 Thêm một bước thủ công: người dùng thử với file thật `TKB20262-FULL.xlsx` và so số lớp với trang gốc.
 
+## Bổ sung: lấy mã học phần từ ảnh (đã làm, theo yêu cầu người dùng)
+
+- Dán (Ctrl/⌘+V), chọn hoặc kéo thả ảnh chụp danh sách môn / chương trình đào tạo → nhận chữ bằng Tesseract.js
+  ngay trong trình duyệt (ảnh không gửi đi đâu; thư viện tự lưu trữ trong `public/ocr`, chỉ tải khi dùng lần đầu).
+- Đọc 2 lượt (khối chữ + chữ rải rác), tách mã bằng `src/data/codes.ts`, sửa lỗi nhận dạng O/0, I/1, S/5, B/8
+  khi mã có trong file TKB; hiện danh sách để bỏ chọn rồi thêm.
+
 ## Giai đoạn 2. Mô hình học phần và "phương án lớp"
 
 - Học phần xác định bởi `Mã_HP + Mã_QL` (cùng mã có thể mở ở CT CHUẨN, ELITECH, SIE).

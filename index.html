@@ -50,7 +50,15 @@
           <datalist id="codeList"></datalist>
           <button type="submit" class="primary">Thêm</button>
         </div>
+        <div class="img-row">
+          <label class="img-btn">
+            <input type="file" id="imgInput" accept="image/*">
+            <span aria-hidden="true">▣</span> Lấy mã từ ảnh
+          </label>
+          <span class="hint">hoặc dán ảnh chụp (Ctrl/⌘ + V) danh sách môn, chương trình đào tạo…</span>
+        </div>
       </form>
+      <div id="ocrBox" class="ocr" aria-live="polite" hidden></div>
       <div id="msg" class="msg" role="status" hidden></div>
     </section>
 
