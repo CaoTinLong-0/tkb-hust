@@ -4,7 +4,7 @@ import { ctx, DAYS } from './ctx';
 import { $, esc } from './dom';
 
 const dayLabel = (d: number) => (d === 8 ? 'CN' : 'T' + d);
-const HALVES = [['s', 'Sáng'], ['c', 'Chiều'], ['t', 'Tối']] as const;
+const HALVES = [['s', 'Sáng'], ['c', 'Chiều']] as const;
 let chosen: number[] = []; // các thứ đang chọn trong biểu mẫu
 
 function renderDays(): void {

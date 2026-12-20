@@ -21,7 +21,7 @@ file TKB không được gửi đi đâu cả.
    - Lớp trùng ghi rõ trùng môn nào, buổi nào. Nhãn vàng "Sát giờ" là hai buổi liền nhau ở hai khu nhà khác nhau.
    - Sắp xếp theo mã / thứ-giờ / còn nhiều chỗ; lọc ẩn lớp trùng, lớp đầy, lớp vướng giờ bận, theo thứ.
    - Bấm "🔓 Khóa" để giữ một lớp khi tự xếp hoặc "Bỏ chọn tất cả".
-   - **Giờ bận**: mở "Giờ bận và tùy chọn tự xếp" để nghỉ cả buổi (sáng / chiều / tối) hoặc thêm khung giờ không muốn học,
+   - **Giờ bận**: mở "Giờ bận và tùy chọn tự xếp" để nghỉ cả buổi (sáng / chiều) hoặc thêm khung giờ không muốn học,
      vd T3, T5 từ 15:00 đến 17:30. Lịch tô xám các giờ này; lớp lấn vào dù chỉ vài phút cũng tính là vướng.
 5. **Tự xếp lớp còn trống** (tùy chọn): máy tìm nhiều phương án không trùng, chấm điểm theo tiêu chí bạn chọn
    (ít ngày lên trường, ít giờ trống, tránh tiết 1, tránh buổi tối). Bấm Trước / Sau để duyệt, "Áp dụng" để dùng.

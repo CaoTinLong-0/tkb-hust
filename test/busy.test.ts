@@ -1,7 +1,7 @@
-// Giờ bận: nghỉ cả buổi (sáng / chiều / tối) và khung giờ tự đặt.
+// Giờ bận: nghỉ cả buổi (sáng / chiều) và khung giờ tự đặt.
 import { describe, expect, it } from 'vitest';
 import { makeUnit, type ClassInfo, type Slot } from '../src/data/model';
-import { addBusy, busyText, cleanBusy, offRanges, parseHM, unitHitsOff } from '../src/engine/busy';
+import { addBusy, busyText, cleanBusy, cleanHalves, offRanges, parseHM, unitHitsOff } from '../src/engine/busy';
 import { searchSchedules } from '../src/engine/search';
 
 const hm = (s: string) => +s.slice(0, 2) * 60 + +s.slice(2);
@@ -36,17 +36,16 @@ describe('lớp có vướng giờ bận không', () => {
 });
 
 describe('nghỉ cả buổi', () => {
-  it('ranh giới sáng | 12:00 | chiều | 17:30 | tối', () => {
+  it('ranh giới sáng | 12:00 | chiều | 17:30', () => {
     const hits = (half: string, t: string) => unitHitsOff(unit(slot(2, t)), offRanges(['2' + half]));
-    expect(['s', 'c', 't'].map(h => hits(h, '0920-1145'))).toEqual([true, false, false]);
-    expect(['s', 'c', 't'].map(h => hits(h, '1505-1730'))).toEqual([false, true, false]);
-    expect(['s', 'c', 't'].map(h => hits(h, '1745-2010'))).toEqual([false, false, true]);
+    expect(['s', 'c'].map(h => hits(h, '0920-1145'))).toEqual([true, false]);
+    expect(['s', 'c'].map(h => hits(h, '1505-1730'))).toEqual([false, true]);
+    expect(['s', 'c'].map(h => hits(h, '1745-2010'))).toEqual([false, false]);
   });
   it('lớp học qua trưa (07:30–16:45) vướng cả nghỉ sáng lẫn nghỉ chiều', () => {
     const u = unit(slot(2, '0730-1645'));
     expect(unitHitsOff(u, offRanges(['2s']))).toBe(true);
     expect(unitHitsOff(u, offRanges(['2c']))).toBe(true);
-    expect(unitHitsOff(u, offRanges(['2t']))).toBe(false);
   });
 });
 
@@ -69,6 +68,10 @@ describe('gộp và làm sạch', () => {
     expect(cleanBusy('x')).toEqual([]);
     expect(cleanBusy([null, 3, { days: [3], start: 900, end: 800 }, { days: [], start: 1, end: 2 }, { days: [9, '3', 3, 3], start: 900, end: 1050 }, { days: [2], start: '<b>', end: 99 }, { days: [2], start: 0, end: 2000 }]))
       .toEqual([{ days: [3], start: 900, end: 1050 }]);
+  });
+  it('buổi nghỉ đã lưu: chỉ giữ sáng / chiều', () => {
+    expect(cleanHalves(['2s', '3c', '4t', '9s', 5, null])).toEqual(['2s', '3c']);
+    expect(cleanHalves('2s')).toEqual([]);
   });
   it('đọc giờ từ ô nhập và viết ra chữ', () => {
     expect(['15:00', '06:45', '', '25:00', '9:5', '12:60'].map(parseHM)).toEqual([900, 405, null, null, null, null]);

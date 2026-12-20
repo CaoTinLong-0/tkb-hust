@@ -1,6 +1,6 @@
 // Trạng thái ứng dụng + lưu trữ (localStorage cho lựa chọn, IndexedDB cho file TKB).
 import type { ComponentId } from './data/model';
-import { cleanBusy, type BusyRange } from './engine/busy';
+import { cleanBusy, cleanHalves, type BusyRange } from './engine/busy';
 import { DEFAULT_PREFS, type Prefs } from './engine/search';
 import type { PlanData } from './export/plans';
 
@@ -8,7 +8,7 @@ export interface State {
   prog: string;
   courses: string[]; // khóa học phần "hp|prog" theo thứ tự thêm
   sel: Record<string, Partial<Record<ComponentId, string>>>; // khóa học phần -> thành phần -> khóa phương án
-  off: string[]; // buổi muốn nghỉ: "2s", "3c", "4t"...
+  off: string[]; // buổi muốn nghỉ: "2s", "3c"...
   busy: BusyRange[]; // khung giờ không muốn học
   open: Record<string, boolean>;
   week: number; // 0 = mọi tuần
@@ -40,6 +40,7 @@ export function loadState(): State {
   const s = defaultState();
   try { Object.assign(s, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch { /* bỏ qua dữ liệu hỏng */ }
   s.prefs = { ...DEFAULT_PREFS, ...s.prefs };
+  s.off = cleanHalves(s.off);
   s.busy = cleanBusy(s.busy);
   return s;
 }

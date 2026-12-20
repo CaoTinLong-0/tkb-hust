@@ -73,11 +73,3 @@ test('lọc và tự xếp tránh khung giờ; chạm mép không tính', async 
   await page.click('#autoApply');
   await expect(page.locator('[data-u="160011"]')).toHaveAttribute('aria-pressed', 'true');
 });
-
-test('nghỉ tối chặn lớp buổi tối', async ({ page }) => {
-  await page.fill('#codeInput', 'EM1010');
-  await page.click('#addForm button[type=submit]');
-  await page.click('[data-off="4t"]');
-  await page.click('#autoBtn');
-  await expect(page.locator('#msg')).toContainText('EM1010 bị chặn: 1 lớp vào giờ bận');
-});
