@@ -1,0 +1,53 @@
+// Trạng thái ứng dụng + lưu trữ (localStorage cho lựa chọn, IndexedDB cho file TKB).
+import type { ComponentId } from './data/model';
+
+export interface State {
+  prog: string;
+  courses: string[]; // khóa học phần "hp|prog" theo thứ tự thêm
+  sel: Record<string, Partial<Record<ComponentId, string>>>; // khóa học phần -> thành phần -> khóa phương án
+  off: string[]; // nửa ngày muốn nghỉ: "2s", "3c"...
+  open: Record<string, boolean>;
+  week: number; // 0 = mọi tuần
+  hideClash: boolean;
+  hideFull: boolean;
+  skipFull: boolean;
+  fileName: string;
+}
+
+// Giữ khóa của bản mẫu để không mất lựa chọn cũ của người dùng
+const STORE = 'tkb-tu-chon:v1';
+
+export const defaultState = (): State => ({
+  prog: '', courses: [], sel: {}, off: [], open: {}, week: 0, hideClash: false, hideFull: false, skipFull: false, fileName: '',
+});
+
+export function loadState(): State {
+  const s = defaultState();
+  try { Object.assign(s, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch { /* bỏ qua dữ liệu hỏng */ }
+  return s;
+}
+
+export function saveState(s: State): void {
+  try { localStorage.setItem(STORE, JSON.stringify(s)); } catch { /* hết chỗ hoặc bị chặn */ }
+}
+
+export interface StoredFile { name: string; buf: Uint8Array }
+
+function idb<T>(mode: IDBTransactionMode, fn: (st: IDBObjectStore) => IDBRequest | void): Promise<T | undefined> {
+  return new Promise((ok, no) => {
+    try {
+      const req = indexedDB.open('tkb-tu-chon', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('f');
+      req.onerror = () => no(req.error);
+      req.onsuccess = () => {
+        const tx = req.result.transaction('f', mode), st = tx.objectStore('f');
+        const r = fn(st);
+        tx.oncomplete = () => ok(r ? (r.result as T) : undefined);
+        tx.onerror = () => no(tx.error);
+      };
+    } catch (e) { no(e); }
+  });
+}
+
+export const saveFile = (f: StoredFile) => idb('readwrite', st => st.put(f, 'file')).catch(() => undefined);
+export const loadFile = () => idb<StoredFile>('readonly', st => st.get('file')).catch(() => undefined);

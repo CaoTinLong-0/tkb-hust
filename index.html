@@ -5,40 +5,49 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tự chọn thời khóa biểu HUST</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap" rel="stylesheet">
 </head>
 <body>
-<header class="top">
-  <h1>Tự chọn thời khóa biểu</h1>
-  <p>Mở file TKB Excel của trường, thêm môn, rồi tự bấm chọn từng lớp. Rê chuột lên một lớp để xem trước trên lịch.</p>
+<header class="bar-top">
+  <a class="brand" href="./"><span class="logo" aria-hidden="true">TKB</span><span>Tự chọn thời khóa biểu</span></a>
+  <span class="badge">HUST</span>
 </header>
+
+<section class="hero">
+  <h1>Xếp lịch học <mark>theo cách của bạn</mark></h1>
+  <p>Mở file TKB Excel của trường, thêm môn, rồi tự bấm chọn từng lớp. Rê chuột lên một lớp để xem trước trên lịch — lịch luôn nằm bên cạnh khi bạn cuộn.</p>
+</section>
 
 <main class="wrap">
   <aside class="side">
-    <section class="box">
+    <section class="card setup">
       <label class="file" id="dropZone">
         <input type="file" id="fileInput" accept=".xlsx,.xls,.csv">
+        <span class="file-ico" aria-hidden="true">↑</span>
         <b id="fileName">Chọn file TKB (.xlsx)</b>
         <span id="fileInfo">hoặc kéo thả file vào đây</span>
       </label>
-      <div class="row">
+      <div class="field">
         <label for="progSel">Chương trình</label>
         <select id="progSel"><option value="">Tất cả</option></select>
       </div>
-      <form id="addForm" class="row add">
-        <input id="codeInput" list="codeList" placeholder="Mã học phần, vd IT3100 MI1124" autocomplete="off">
-        <datalist id="codeList"></datalist>
-        <button type="submit">Thêm</button>
+      <form id="addForm" class="add">
+        <label for="codeInput">Thêm học phần</label>
+        <div class="add-row">
+          <input id="codeInput" list="codeList" placeholder="vd IT3100 MI1114" autocomplete="off">
+          <datalist id="codeList"></datalist>
+          <button type="submit" class="primary">Thêm</button>
+        </div>
       </form>
-      <div id="msg" class="msg" hidden></div>
+      <div id="msg" class="msg" role="status" hidden></div>
     </section>
 
     <div class="sum" id="sum"></div>
-    <div id="courseList"></div>
+    <div id="courseList" class="courses"></div>
   </aside>
 
-  <section class="main">
+  <section class="panel" id="panel" aria-label="Thời khóa biểu">
     <div class="tools">
       <div class="seg">
         <label for="weekSel">Tuần</label>
@@ -49,12 +58,12 @@
       <button id="copyBtn" type="button">Sao chép mã lớp</button>
       <button id="printBtn" type="button">In</button>
     </div>
-    <details class="opts">
+    <details class="opts" id="opts">
       <summary>Tùy chọn khi tự xếp</summary>
       <div id="offDays" class="off"></div>
       <label class="chk"><input type="checkbox" id="skipFull"> Bỏ qua lớp đã đầy</label>
     </details>
-    <div class="grid-wrap scroll">
+    <div class="grid-wrap" id="gridWrap">
       <div id="grid" class="grid"></div>
     </div>
     <div id="picked" class="picked"></div>
@@ -63,8 +72,6 @@
 
 <footer class="foot">Chỉ để tham khảo. Luôn kiểm tra lại lớp trên trang đăng ký chính thức trước khi đăng ký.</footer>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="core.js"></script>
-<script src="app.js"></script>
+<script type="module" src="/src/main.ts"></script>
 </body>
 </html>

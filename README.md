@@ -1,26 +1,33 @@
 # Tự chọn thời khóa biểu HUST
 
-Trang web tĩnh (HTML/CSS/JS thuần) để xếp thời khóa biểu từ file TKB Excel của ĐHBK Hà Nội,
-cho phép **tự bấm chọn từng lớp** thay vì chỉ để máy tự xếp.
+Trang web tĩnh để xếp thời khóa biểu từ file TKB Excel của ĐHBK Hà Nội, cho phép **tự bấm chọn từng lớp**
+thay vì chỉ để máy tự xếp. Lịch tuần luôn nằm trong khung nhìn khi cuộn danh sách lớp.
 
 ## Chạy
-- Mở `index.html` bằng trình duyệt là dùng được (cần mạng để tải thư viện SheetJS từ cdnjs).
-- Hoặc đưa cả thư mục lên GitHub Pages / Netlify.
 
-## Tính năng
-- Đọc file TKB `.xlsx` của trường (tự dò dòng tiêu đề, bỏ qua sheet không có bảng lớp).
-- Lọc theo chương trình (CT CHUẨN, ELITECH, SIE…), thêm nhiều mã học phần một lúc, có gợi ý mã.
-- Mỗi môn hiện danh sách lớp: lịch, tuần học, phòng, số đăng ký/tối đa, ghi chú.
-  Lớp LT có lớp BT kèm được ghép thành từng cặp; lớp thí nghiệm là mục chọn riêng.
-- Rê chuột lên lớp để xem trước trên lịch (khung nét đứt), bấm để chọn, bấm lại để bỏ.
-- Báo trùng lịch (có xét tuần học, nên lớp học nửa kỳ đầu và nửa kỳ sau không bị coi là trùng).
-- Xem lịch theo từng tuần.
-- "Tự xếp lớp còn trống": giữ nguyên lớp đã chọn tay, tìm lớp cho các môn còn lại,
-  tránh buổi muốn nghỉ, tùy chọn bỏ qua lớp đầy.
-- Sao chép danh sách mã lớp để đăng ký, in thời khóa biểu.
-- Tự nhớ file, môn và lựa chọn trong trình duyệt.
+```bash
+npm install
+npm run dev        # mở http://localhost:5173
+npm run build      # xuất ra dist/ (đưa lên GitHub Pages / Netlify)
+```
+
+## Kiểm tra
+
+```bash
+npm run fixtures   # sinh file TKB giả vào test/fixtures/out/
+npm test           # unit test (vitest)
+npm run test:e2e   # e2e (Playwright, cần `npx playwright install chromium` lần đầu)
+```
+
+File TKB thật của trường **không** đưa lên repo (`*.xlsx`, `*.xls` đã nằm trong `.gitignore`).
 
 ## Cấu trúc
-- `core.js`: đọc file, gom lớp, kiểm tra trùng, thuật toán tự xếp (không phụ thuộc DOM, chạy được bằng Node).
-- `app.js`: giao diện.
-- `style.css`, `index.html`.
+
+- `src/data/parse.ts` – đọc bảng lớp từ các sheet (dò dòng tiêu đề, tên cột, giờ, tuần).
+- `src/data/model.ts` – kiểu dữ liệu, gom học phần, ghép lớp LT–BT thành phương án.
+- `src/data/workbook.ts` – đọc file bằng SheetJS.
+- `src/engine/conflict.ts`, `src/engine/auto.ts` – kiểm tra trùng, tự xếp.
+- `src/store.ts` – trạng thái, lưu localStorage / IndexedDB.
+- `src/ui/` – giao diện (danh sách môn, lưới tuần, công cụ).
+- `legacy/` – bản HTML/JS thuần ban đầu, giữ làm chuẩn so sánh hành vi (`test/legacy.test.ts`).
+- `PLAN.md` – kế hoạch theo giai đoạn.

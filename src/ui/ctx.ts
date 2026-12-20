@@ -1,0 +1,48 @@
+// Bối cảnh dùng chung giữa các phần giao diện.
+import { dayName, fmt, type ClassInfo, type Component, type Course, type Slot, type Unit } from '../data/model';
+import { unitsClash } from '../engine/conflict';
+import { loadState, saveState } from '../store';
+
+export interface Data { classes: Map<string, ClassInfo>; courses: Map<string, Course> }
+export interface Pick { co: Course; c: Component; u: Unit }
+export interface Preview { k: string; c: string; u: string }
+
+export const COLORS = ['#c8102e', '#1f5fbf', '#1b7f4b', '#8a3fb5', '#d26a00', '#0f7f86', '#b3245f', '#4a5a12', '#5b4bd6', '#7a4a21', '#2f6f9f', '#a3361b'];
+export const DAYS = [2, 3, 4, 5, 6, 7, 8];
+
+export const ctx = {
+  state: loadState(),
+  data: null as Data | null,
+  preview: null as Preview | null, // lớp đang rê chuột
+  renderAll: () => {},
+  renderGrid: () => {},
+};
+
+export const save = () => saveState(ctx.state);
+export const course = (key: string) => ctx.data?.courses.get(key);
+export const comp = (co: Course, id: string) => co.components.find(c => c.id === id);
+export const unitOf = (co: Course, compId: string, key: string) => comp(co, compId)?.units.find(u => u.key === key);
+export const colorOf = (key: string) => COLORS[Math.max(0, ctx.state.courses.indexOf(key)) % COLORS.length];
+export const off = () => new Set(ctx.state.off);
+
+/** Các lớp đã chọn, theo thứ tự môn */
+export function picks(): Pick[] {
+  const out: Pick[] = [];
+  for (const key of ctx.state.courses) {
+    const co = course(key);
+    if (!co) continue;
+    for (const c of co.components) {
+      const k = ctx.state.sel[key]?.[c.id];
+      const u = k ? unitOf(co, c.id, k) : undefined;
+      if (u) out.push({ co, c, u });
+    }
+  }
+  return out;
+}
+
+/** Phương án u (của môn co, thành phần cid) trùng với lựa chọn nào khác? */
+export const clashesWith = (co: Course, cid: string, u: Unit, list = picks()) =>
+  list.filter(p => !(p.co.key === co.key && p.c.id === cid) && unitsClash(u, p.u));
+
+export const slotText = (s: Slot) =>
+  `${dayName(s.day)} ${fmt(s.start)}–${fmt(s.end)}` + (s.weeksText ? ` · tuần ${s.weeksText}` : '') + (s.room ? ` · ${s.room}` : '');
