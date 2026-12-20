@@ -210,6 +210,10 @@ label { font-weight: 700; }
 .unit.clash:not(.on) { background: repeating-linear-gradient(135deg, transparent 0 8px, var(--danger-soft) 8px 16px); }
 /* vào giờ bận: gạch chéo vàng (cả lớp đang chọn); lớp trùng giữ kiểu đỏ */
 .unit.busy-hit:not(.clash) { background-image: repeating-linear-gradient(135deg, transparent 0 8px, color-mix(in srgb, var(--busy) 20%, transparent) 8px 16px); }
+.unit.trying { border: 2px dashed var(--accent); }
+.tag.trying { border: 1.5px dashed var(--accent); color: var(--accent); }
+.unit.flash { animation: unit-flash 1s ease-out .25s 2; }
+@keyframes unit-flash { 0%, 100% { outline: 3px solid transparent; } 40% { outline: 3px solid var(--accent); } }
 .unit .id { font-weight: 900; font-size: 16px; }
 .unit .ss { font-size: 13px; }
 .unit .tags { display: flex; gap: 6px; flex-wrap: wrap; font-size: 11px; margin-top: 4px; }

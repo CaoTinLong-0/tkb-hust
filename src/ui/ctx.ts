@@ -31,6 +31,9 @@ export function splitPick(ref: string, key: string): { k: string; cid: Component
   return bt ? [{ k, cid: 'main', u: lt }, { k, cid: 'bt', u: bt }] : [{ k, cid: 'main', u: lt }];
 }
 
+/** Các lớp của phương án tự xếp đang xem (chưa áp dụng) */
+export const trialPicks = () => Object.entries(ctx.trial ?? {}).flatMap(([ref, key]) => splitPick(ref, key));
+
 /** Sửa mọi lựa chọn (cả các phương án khác) cho khớp file vừa mở, vd dạng cũ "LT+BT" */
 export function fixAllSelections(): void {
   const s = ctx.state;

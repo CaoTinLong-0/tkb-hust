@@ -3,7 +3,7 @@ import { btFor, courseDone, fixSelection, requiredComponents, unitAllowed, type 
 import { slotHitsOff, unitHitsOff, type OffRange } from '../engine/busy';
 import { unitsClash } from '../engine/conflict';
 import { sortUnits, unitInDays, vacancy } from '../engine/pick';
-import { clashesWith, clashText, colorOf, course, ctx, DAYS, off, picks, save, shortSlot, slotText, unitOf, warningsWith, type Pick } from './ctx';
+import { clashesWith, clashText, colorOf, course, ctx, DAYS, off, picks, save, shortSlot, slotText, trialPicks, unitOf, warningsWith, type Pick } from './ctx';
 import { $, esc } from './dom';
 import { say } from './msg';
 import { closeAuto } from './auto';
@@ -74,6 +74,9 @@ export function renderCourses(): void {
   const s = ctx.state;
   const list = picks();
   const offS = off();
+  // vẽ lại thì giữ chỗ đang cuộn trong từng danh sách lớp
+  const lists = () => [...document.querySelectorAll<HTMLElement>('#courseList .units')];
+  const tops = new Map(lists().map(el => [el.dataset.list, el.scrollTop]));
   $('courseList').innerHTML = s.courses.map(key => {
     const co = course(key);
     if (!co) {
@@ -111,6 +114,7 @@ export function renderCourses(): void {
       ${open ? renderPickers(co, list, offS) : ''}
     </article>`;
   }).join('');
+  for (const el of lists()) el.scrollTop = tops.get(el.dataset.list) ?? 0;
 }
 
 function renderFilters(): string {
@@ -136,6 +140,7 @@ function renderFilters(): string {
 function renderPickers(co: Course, list: Pick[], offS: OffRange[]): string {
   const s = ctx.state;
   const sel = s.sel[co.key] || {};
+  const trial = trialPicks().filter(t => t.k === co.key);
   return `<div class="pickers">
     ${renderFilters()}
     ${co.components.map(c => {
@@ -146,12 +151,14 @@ function renderPickers(co: Course, list: Pick[], offS: OffRange[]): string {
       }
       const pool = isBT ? btFor(c, sel.main) : c.units;
       const rows = sortUnits(pool, s.sortBy).map(u => {
+        const trying = trial.some(t => t.cid === c.id && t.u === u.key);
         const on = sel[c.id] === u.key;
         const cl = clashesWith(co, c.id, u, list);
         const hitsOff = unitHitsOff(u, offS);
-        if (!on && !unitAllowed(u, s)) { otherCohort++; return ''; }
-        if (!on && ((s.hideClash && cl.length) || (s.hideFull && (u.full || u.cancelled)) || (s.hideOff && hitsOff) || !unitInDays(u, s.days))) { filtered++; return ''; }
+        if (!on && !trying && !unitAllowed(u, s)) { otherCohort++; return ''; }
+        if (!on && !trying && ((s.hideClash && cl.length) || (s.hideFull && (u.full || u.cancelled)) || (s.hideOff && hitsOff) || !unitInDays(u, s.days))) { filtered++; return ''; }
         const tags: string[] = [];
+        if (trying) tags.push('<span class="tag trying">phương án đang xem</span>');
         if (u.parent) tags.push(`<span class="tag kem" title="Lớp bài tập này đi kèm lớp lý thuyết ${esc(u.parent)}">kèm LT ${esc(u.parent)}</span>`);
         for (const k of u.cohorts) tags.push(`<span class="tag cohort">${esc(k)}</span>`);
         if (u.forAll) tags.push('<span class="tag cohort">Toàn trường</span>');
@@ -167,7 +174,7 @@ function renderPickers(co: Course, list: Pick[], offS: OffRange[]): string {
         // ghi chú chỉ là tên khóa (vd "K70") đã hiện thành nhãn khóa ở trên
         const notes = [...new Set(u.classes.map(x => x.note).filter(n => n && !u.cohorts.includes(n.trim().toUpperCase().replace(/\s+/g, ''))))];
         if (notes.length) tags.push(`<span class="tag note">${esc(notes.join(' · '))}</span>`);
-        return `<button type="button" class="unit ${on ? 'on' : ''} ${cl.length ? 'clash' : ''} ${hitsOff ? 'busy-hit' : ''}" data-act="pick" data-k="${esc(co.key)}" data-c="${c.id}" data-u="${esc(u.key)}" aria-pressed="${on}" aria-label="${on ? 'Bỏ chọn' : 'Chọn'} lớp ${esc(u.key.replace('+', ' và '))}${cl.length ? ', bị trùng lịch' : ''}${hitsOff ? ', vào giờ bận' : ''}">
+        return `<button type="button" class="unit ${on ? 'on' : ''} ${trying ? 'trying' : ''} ${cl.length ? 'clash' : ''} ${hitsOff ? 'busy-hit' : ''}" data-act="pick" data-k="${esc(co.key)}" data-c="${c.id}" data-u="${esc(u.key)}" aria-pressed="${on}" aria-label="${on ? 'Bỏ chọn' : 'Chọn'} lớp ${esc(u.key.replace('+', ' và '))}${cl.length ? ', bị trùng lịch' : ''}${hitsOff ? ', vào giờ bận' : ''}">
           <span class="tick" aria-hidden="true"></span>
           <span class="id">${esc(u.key.replace('+', ' + '))}</span>
           <span class="ss">${u.slots.length ? u.slots.map(x => `<div>${esc(slotText(x))}</div>`).join('') : '<div>Chưa có lịch</div>'}</span>
@@ -180,7 +187,7 @@ function renderPickers(co: Course, list: Pick[], offS: OffRange[]): string {
       const hiddenNote = hidden.length ? ` <small>(ẩn ${hidden.join(', ')})</small>` : '';
       const btNote = isBT ? `<p class="comp-note">${sel.main ? `Chỉ hiện lớp bài tập kèm lớp lý thuyết <b>${esc(sel.main)}</b>.` : 'Chưa chọn lớp lý thuyết: chọn một lớp bài tập sẽ tự chọn lớp lý thuyết đi kèm.'}</p>` : '';
       return `<div class="comp"><h4>${esc(c.label)} · ${pool.length} phương án${hiddenNote}${sel[c.id] ? ` · <a href="#" data-act="unpick" data-k="${esc(co.key)}" data-c="${c.id}">bỏ chọn</a>` : ''}</h4>
-        ${btNote}<div class="units">${rows || '<div class="empty">Không còn lớp nào sau khi lọc.</div>'}</div></div>`;
+        ${btNote}<div class="units" data-list="${esc(co.key)}#${c.id}">${rows || '<div class="empty">Không còn lớp nào sau khi lọc.</div>'}</div></div>`;
     }).join('')}
   </div>`;
 }

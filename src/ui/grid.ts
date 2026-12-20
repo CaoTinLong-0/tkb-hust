@@ -3,10 +3,10 @@ import { fmt, type Component, type ComponentId, type Course, type UnitSlot, type
 import { slotHitsOff } from '../engine/busy';
 import { slotsClash } from '../engine/conflict';
 import { assignLanes } from '../engine/lanes';
-import { colorOf, comp, course, ctx, DAYS, off, picks, save, slotText, splitPick, unitOf } from './ctx';
+import { colorOf, comp, course, ctx, DAYS, off, picks, save, slotText, trialPicks, unitOf } from './ctx';
 import { $, esc } from './dom';
 
-interface Block { s: UnitSlot; co: Course; c: Component; u: Unit; ghost: boolean; clash?: boolean; lane?: number; lanes?: number }
+interface Block { s: UnitSlot; co: Course; c: Component; u: Unit; ghost: boolean; trial?: boolean; clash?: boolean; lane?: number; lanes?: number }
 
 const HOUR_MIN = 30, HOUR_MAX = 56; // chiều cao 1 giờ trên lưới (px)
 
@@ -43,11 +43,9 @@ export function renderGrid(): void {
       for (const s of u.slots) if (inWeek(s)) blocks.push({ s, co, c: comp(co, preview.c)!, u, ghost: true });
     }
   }
-  if (ctx.trial) {
-    for (const { k, cid, u: key } of Object.entries(ctx.trial).flatMap(([ref, key]) => splitPick(ref, key))) {
-      const co = course(k), u = co && unitOf(co, cid, key);
-      if (co && u) for (const s of u.slots) if (inWeek(s)) blocks.push({ s, co, c: comp(co, cid)!, u, ghost: true });
-    }
+  for (const { k, cid, u: key } of trialPicks()) {
+    const co = course(k), u = co && unitOf(co, cid, key);
+    if (co && u) for (const s of u.slots) if (inWeek(s)) blocks.push({ s, co, c: comp(co, cid)!, u, ghost: true, trial: true });
   }
   for (const b of blocks) b.clash = blocks.some(o => o !== b && o.u !== b.u && !(o.co.key === b.co.key && o.c.id === b.c.id) && slotsClash(b.s, o.s));
 
@@ -75,7 +73,7 @@ export function renderGrid(): void {
       const short = (b.s.end - b.s.start) * ppm < 58;
       const busy = slotHitsOff(b.s, offs);
       const label = `${b.co.hp} ${b.co.name}, lớp ${b.s.classId}${b.s.type ? ' ' + b.s.type : ''}, ${slotText(b.s)}${b.clash ? ', bị trùng lịch' : ''}${busy ? ', vào giờ bận' : ''}${b.ghost ? ', đang xem trước' : ''}`;
-      return `<div class="blk ${b.ghost ? 'ghost' : ''} ${b.clash ? 'clash' : ''} ${short ? 'short' : ''} ${busy ? 'busy-hit' : ''}" data-k="${esc(b.co.key)}" ${b.ghost ? '' : 'role="button" tabindex="0"'} aria-label="${esc(label)}" title="${esc(b.co.hp + ' ' + b.co.name + '\n' + b.s.classId + ' ' + (b.s.type || '') + '\n' + slotText(b.s) + (busy ? '\nVào giờ bận' : ''))}"
+      return `<div class="blk ${b.ghost ? 'ghost' : ''} ${b.clash ? 'clash' : ''} ${short ? 'short' : ''} ${busy ? 'busy-hit' : ''}" data-k="${esc(b.co.key)}" data-comp="${b.c.id}" data-unit="${esc(b.u.key)}" ${b.ghost && !b.trial ? '' : 'role="button" tabindex="0"'} aria-label="${esc(label)}" title="${esc(b.co.hp + ' ' + b.co.name + '\n' + b.s.classId + ' ' + (b.s.type || '') + '\n' + slotText(b.s) + (busy ? '\nVào giờ bận' : ''))}"
         style="top:${y(b.s.start)}px;height:${(b.s.end - b.s.start) * ppm}px;left:calc(${b.lane! * w}% + 2px);width:calc(${w}% - 4px);--c:${colorOf(b.co.key)}">
         <b>${esc(b.co.hp)}</b><span>${esc(b.s.classId)}${b.s.type ? ' · ' + esc(b.s.type) : ''}</span><span>${fmt(b.s.start)}–${fmt(b.s.end)}</span><span>${esc(b.s.room)}</span>${b.s.weeksText ? `<span>T.${esc(b.s.weeksText)}</span>` : ''}</div>`;
     }).join('') + '</div>';
@@ -89,13 +87,19 @@ export function initGrid(): void {
     renderGrid();
     save();
   });
-  // bấm (hoặc Enter) vào một buổi trên lưới -> mở môn đó ở cột trái (điện thoại: mở ngăn kéo)
+  // bấm (hoặc Enter) vào một buổi trên lưới, kể cả của phương án tự xếp đang xem
+  // -> mở môn đó ở cột trái (điện thoại: mở ngăn kéo) và cuộn tới đúng lớp
   const openCourse = (b: HTMLElement | null) => {
-    if (!b || b.classList.contains('ghost')) return;
-    ctx.state.open[b.dataset.k!] = true;
+    if (!b || !b.hasAttribute('tabindex')) return;
+    const { k, comp: c, unit: u } = b.dataset;
+    ctx.state.open[k!] = true;
     ctx.renderAll();
     ctx.openDrawer();
-    document.getElementById('c-' + b.dataset.k)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const unit = [...document.querySelectorAll<HTMLElement>('#courseList .unit')].find(x => x.dataset.k === k && x.dataset.c === c && x.dataset.u === u);
+    if (!unit) return document.getElementById('c-' + k)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const far = Math.abs(unit.getBoundingClientRect().top) > 2 * innerHeight; // danh sách dài: nhảy thẳng tới cho nhanh
+    unit.scrollIntoView({ behavior: far ? 'auto' : 'smooth', block: 'center' });
+    unit.classList.add('flash');
   };
   $('grid').addEventListener('click', e => openCourse((e.target as Element).closest<HTMLElement>('.blk')));
   $('grid').addEventListener('keydown', e => {

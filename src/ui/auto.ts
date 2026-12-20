@@ -35,7 +35,7 @@ function show(): void {
   ].filter(Boolean).join(' · ');
   $<HTMLButtonElement>('autoPrev').disabled = at === 0;
   $<HTMLButtonElement>('autoNext').disabled = at === sols.length - 1;
-  ctx.renderGrid();
+  ctx.renderAll();
 }
 
 /** Đóng khung duyệt phương án (gọi cả khi người dùng tự chọn lớp khác) */
@@ -46,7 +46,7 @@ export function closeAuto(): void {
   if (!ctx.trial && box().hidden) return;
   ctx.trial = null;
   box().hidden = true;
-  ctx.renderGrid();
+  ctx.renderAll();
 }
 
 /** Giải thích vì sao không xếp được (chữ từ file Excel đều được escape) */

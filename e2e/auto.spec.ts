@@ -78,3 +78,30 @@ test('tiêu chí ưu tiên được lưu', async ({ page }) => {
   await expect(page.locator('[data-pref="avoidEarly"]')).not.toBeChecked();
   await expect(page.locator('[data-pref="fewDays"]')).toBeChecked();
 });
+
+test('đang xem phương án: bấm khối trên lịch mở đúng môn, chỉ đúng lớp; vẫn áp dụng được', async ({ page }) => {
+  await page.fill('#codeInput', 'MI1114 SSH1111');
+  await page.click('#addForm button[type=submit]');
+  await page.click('#autoBtn');
+  await expect(page.locator('#autoTitle')).toContainText('Phương án 1/');
+  const blk = page.locator('.blk.ghost', { hasText: 'MI1114' }).first();
+  const id = (await blk.getAttribute('data-unit'))!;
+  await blk.click();
+  const unit = page.locator(`.unit[data-u="${id}"]`);
+  await expect(unit).toBeInViewport();
+  await expect(unit).toHaveClass(/trying/);
+  await expect(unit).toContainText('phương án đang xem');
+  await expect(unit).toHaveAttribute('aria-pressed', 'false'); // chưa áp dụng thì chưa chọn
+  await expect(page.locator('#autoTitle')).toContainText('Phương án 1/'); // vẫn đang xem
+  // đổi phương án -> dấu chuyển theo lớp của phương án mới
+  await page.click('#autoNext');
+  const now = (await page.locator('.blk.ghost', { hasText: 'MI1114' }).first().getAttribute('data-unit'))!;
+  await expect(page.locator('.unit.trying')).toHaveAttribute('data-u', now);
+  // bàn phím cũng mở được
+  await page.locator('.blk.ghost', { hasText: 'SSH1111' }).first().focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.unit.trying')).toHaveCount(2);
+  await page.click('#autoApply');
+  await expect(page.locator('.unit.trying')).toHaveCount(0);
+  await expect(page.locator(`.unit[data-u="${now}"]`)).toHaveAttribute('aria-pressed', 'true');
+});
