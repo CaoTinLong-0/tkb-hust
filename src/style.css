@@ -252,24 +252,30 @@ label { font-weight: 700; }
 .export-menu small { color: var(--mute); font-weight: 500; }
 .seg { display: flex; gap: 8px; align-items: center; margin-right: auto; }
 .seg select { min-height: 40px; }
-.opts summary { cursor: pointer; font-weight: 800; min-height: 32px; display: flex; align-items: center; }
+.opts summary { display: flex; align-items: center; gap: 10px; width: fit-content; max-width: 100%; list-style: none; background: var(--band); }
+.opts summary::-webkit-details-marker { display: none; }
+.opts summary::after { content: "▾"; }
+.opts[open] summary { background: var(--ink); color: var(--bg); margin-bottom: 12px; }
+.opts[open] summary::after { content: "▴"; }
+.count { padding: 1px 8px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 12px; white-space: nowrap; }
 .off { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 8px 0; font-size: 12px; }
 .off .col { display: grid; gap: 4px; text-align: center; }
 .off b { font-size: 13px; }
-.off button { min-height: 32px; padding: 0 4px; font-size: 12px; font-weight: 600; border-color: var(--line); }
-.off button.on, .busy-days button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.busy { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 10px 0; font-size: 13px; }
+.off button { min-height: 38px; padding: 0 4px; font-size: 14px; }
+.off button.on, .busy-days button.on { background: var(--accent); color: var(--on-accent); }
+.busy { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 14px 0; font-size: 14px; }
+.busy-title { font-size: 15px; font-weight: 800; }
 .busy-title, .busy-err, .busy-list, .busy .hint { flex: 1 0 100%; margin: 0; }
-.busy-days { display: flex; gap: 4px; flex-wrap: wrap; }
-.busy-days button { min-height: 36px; min-width: 40px; padding: 0 6px; font-size: 12px; border-color: var(--line); }
+.busy-days { display: flex; gap: 6px; flex-wrap: wrap; }
+.busy-days button { min-height: 42px; min-width: 44px; padding: 0 8px; font-size: 14px; }
 .busy-time { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .busy-time label { display: inline-flex; gap: 6px; align-items: center; }
-.busy-time input { min-height: 36px; padding: 0 8px; font-size: 14px; }
+.busy-time input { min-height: 42px; padding: 0 8px; font-size: 15px; }
 .busy-err { color: var(--danger-text); font-weight: 700; }
 .busy-list { display: flex; gap: 6px; flex-wrap: wrap; padding: 0; list-style: none; }
 .busy-list:empty { display: none; }
-.busy-list li { display: inline-flex; align-items: center; gap: 4px; padding-left: 10px; border: 1.5px solid var(--line); border-radius: 4px; background: var(--band); font-weight: 700; }
-.busy-list button { min-height: 32px; min-width: 32px; padding: 0; border: 0; background: transparent; font-size: 18px; }
+.busy-list li { display: inline-flex; align-items: center; gap: 4px; padding-left: 12px; border: var(--b); border-radius: 4px; background: var(--band); font-weight: 700; }
+.busy-list button { min-height: 36px; min-width: 36px; padding: 0; border: 0; background: transparent; font-size: 22px; line-height: 1; }
 .busy-list button:hover { transform: none; box-shadow: none; background: var(--hover); }
 
 /* ---------- lưới tuần ---------- */
@@ -370,6 +376,8 @@ label { font-weight: 700; }
   .export-menu { position: fixed; left: 12px; right: 12px; top: auto; bottom: 76px; width: auto; }
 }
 @media screen and (max-width: 600px) {
+  .off { gap: 4px; }
+  .off button { padding: 0; font-size: clamp(11px, 3.4vw, 14px); }
   .hero { display: none; }
   .bar-top .badge { display: none; }
 }

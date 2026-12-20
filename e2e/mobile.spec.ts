@@ -51,6 +51,13 @@ test.describe('điện thoại', () => {
     await expect(page.locator('#busyList li')).toHaveCount(1);
     const heights = await page.locator('#busyForm button, #busyForm input, #offDays button').evaluateAll(els => els.map(el => (el as HTMLElement).offsetHeight));
     expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
+    // chữ trong nút không chạm viền
+    const room = await page.locator('#offDays button').evaluateAll(els => els.map(el => {
+      const r = document.createRange();
+      r.selectNodeContents(el);
+      return (el as HTMLElement).clientWidth - r.getBoundingClientRect().width;
+    }));
+    expect(Math.min(...room)).toBeGreaterThanOrEqual(4);
     expect(await page.locator('#busyForm').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   });
 });

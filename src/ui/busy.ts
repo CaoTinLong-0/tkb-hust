@@ -4,7 +4,7 @@ import { ctx, DAYS } from './ctx';
 import { $, esc } from './dom';
 
 const dayLabel = (d: number) => (d === 8 ? 'CN' : 'T' + d);
-const HALVES = [['s', 'sáng'], ['c', 'chiều'], ['t', 'tối']] as const;
+const HALVES = [['s', 'Sáng'], ['c', 'Chiều'], ['t', 'Tối']] as const;
 let chosen: number[] = []; // các thứ đang chọn trong biểu mẫu
 
 function renderDays(): void {
@@ -18,9 +18,12 @@ export function renderBusy(): void {
   const s = ctx.state;
   const o = new Set(s.off);
   $('offDays').innerHTML = DAYS.map(d => `<div class="col"><b>${dayLabel(d)}</b>${HALVES.map(([h, n]) =>
-    `<button type="button" class="${o.has(d + h) ? 'on' : ''}" data-off="${d + h}" aria-pressed="${o.has(d + h)}">Nghỉ ${n}</button>`).join('')}</div>`).join('');
+    `<button type="button" class="${o.has(d + h) ? 'on' : ''}" data-off="${d + h}" aria-pressed="${o.has(d + h)}" aria-label="Nghỉ ${n.toLowerCase()} ${dayLabel(d)}">${n}</button>`).join('')}</div>`).join('');
   $('busyList').innerHTML = s.busy.map((b, i) =>
     `<li>${esc(busyText(b))}<button type="button" data-busy-del="${i}" aria-label="Xóa khung giờ ${esc(busyText(b))}">×</button></li>`).join('');
+  const n = s.off.length + s.busy.length;
+  $('busyCount').textContent = `đang đặt ${n}`;
+  $('busyCount').hidden = !n;
   renderDays();
 }
 
