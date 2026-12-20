@@ -7,11 +7,21 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap" rel="stylesheet">
+<script>
+  // áp chế độ sáng/tối đã lưu trước khi vẽ trang để không bị nháy màu
+  try { const t = localStorage.getItem('tkb-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+</script>
 </head>
 <body>
 <header class="bar-top">
   <a class="brand" href="./"><span class="logo" aria-hidden="true">TKB</span><span>Tự chọn thời khóa biểu</span></a>
-  <span class="badge">HUST</span>
+  <div class="top-right">
+    <div class="theme" role="group" aria-label="Chế độ hiển thị">
+      <button type="button" data-theme-set="light" aria-pressed="false">☀ Sáng</button>
+      <button type="button" data-theme-set="dark" aria-pressed="false">☾ Tối</button>
+    </div>
+    <span class="badge">HUST</span>
+  </div>
 </header>
 
 <section class="hero">
