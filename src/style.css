@@ -2,7 +2,7 @@
    chữ đậm, viền navy dày, bóng đổ cứng lệch, nút "nảy" khi rê chuột. Font Archivo (tự host, xem main.ts).
    Sáng: nền trắng, khối nền beige, chữ navy, nút hyper. Tối: nền navy, khối nền navy-900, chữ trắng, nút vàng. */
 :root {
-  color-scheme: light dark;
+  color-scheme: light; /* mặc định sáng, kể cả khi máy để chế độ tối */
   /* màu gốc Gamut */
   --navy: #10162f;      /* navy-800 */
   --navy-900: #0a0d1c;
@@ -33,7 +33,6 @@
   --sh: 4px 4px 0 var(--ink);
   --b: 2px solid var(--ink);
 }
-:root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }

@@ -8,6 +8,7 @@ import { closeAuto } from './auto';
 import { colorOf, ctx, picks, save } from './ctx';
 import { $, esc } from './dom';
 import { say } from './msg';
+import { current } from './theme';
 
 let pending: string[] | null = null;
 
@@ -101,7 +102,7 @@ async function exportPng(): Promise<void> {
       clash: list.some(q => q !== p && q.u.slots.some(t => slotsClash(s, t))) });
   }
   const cr = list.reduce((n, p, i) => n + (list.findIndex(q => q.co.key === p.co.key) === i ? p.co.credits || 0 : 0), 0);
-  const dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+  const dark = current() === 'dark';
   const cv = drawSchedule(blocks, {
     title: `Thời khóa biểu · ${planName()}`,
     subtitle: `${cr} tín chỉ · ${ids().length} lớp${week ? ' · tuần ' + week : ''}${ctx.state.fileName ? ' · ' + ctx.state.fileName : ''}`,

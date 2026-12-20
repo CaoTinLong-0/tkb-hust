@@ -1,12 +1,8 @@
-// Nút chuyển chế độ Sáng / Tối. Mặc định theo hệ điều hành; lựa chọn được lưu lại.
+// Nút chuyển chế độ Sáng / Tối. Mặc định sáng; lựa chọn được lưu lại.
 const KEY = 'tkb-theme';
 type Theme = 'light' | 'dark';
 
-const current = (): Theme => {
-  const t = document.documentElement.dataset.theme;
-  if (t === 'light' || t === 'dark') return t;
-  return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-};
+export const current = (): Theme => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
 
 function show(): void {
   const t = current();
@@ -20,7 +16,5 @@ export function initTheme(): void {
     try { localStorage.setItem(KEY, t); } catch { /* không lưu được thì thôi */ }
     show();
   }));
-  // khi chưa chọn, đổi theo hệ điều hành
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', show);
   show();
 }

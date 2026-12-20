@@ -68,15 +68,20 @@ test('lịch luôn hiển thị khi cuộn danh sách lớp', async ({ page }) =
   expect(after!.y).toBeLessThan(before!.y);
 });
 
-test('chuyển chế độ sáng / tối và nhớ lựa chọn', async ({ page }) => {
-  await page.emulateMedia({ colorScheme: 'dark' });
+test('mở lần đầu luôn là chế độ sáng; chuyển sang tối thì nhớ lựa chọn', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' }); // máy để chế độ tối
   await page.goto('/');
   const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  await expect(page.locator('[data-theme-set="dark"]')).toHaveAttribute('aria-pressed', 'true');
-  expect(await bg()).toBe('rgb(16, 22, 47)');
-  await page.click('[data-theme-set="light"]');
-  await expect(page.locator('[data-theme-set="light"]')).toHaveAttribute('aria-pressed', 'true');
+  const light = page.locator('[data-theme-set="light"]'), dark = page.locator('[data-theme-set="dark"]');
+  await expect(light).toHaveAttribute('aria-pressed', 'true');
   expect(await bg()).toBe('rgb(255, 255, 255)');
+  await dark.click();
+  await expect(dark).toHaveAttribute('aria-pressed', 'true');
+  expect(await bg()).toBe('rgb(16, 22, 47)');
+  await page.reload();
+  await expect(dark).toHaveAttribute('aria-pressed', 'true');
+  expect(await bg()).toBe('rgb(16, 22, 47)');
+  await light.click();
   await page.reload();
   expect(await bg()).toBe('rgb(255, 255, 255)');
 });
