@@ -109,3 +109,18 @@ test('xuất .ics và PNG', async ({ page }) => {
   expect([...buf.subarray(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
   expect(buf.length).toBeGreaterThan(20_000);
 });
+
+// Hàng công cụ xuống dòng thì nút "Xuất" có thể nằm sát trái: menu vẫn phải nằm trọn trong khung lịch
+for (const width of [920, 1000, 1100, 1200, 1300, 1400]) {
+  test(`menu Xuất không bị cắt khi cửa sổ rộng ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 860 });
+    await page.goto('/');
+    await page.click('#exportBox summary');
+    const menu = (await page.locator('.export-menu').boundingBox())!;
+    const panel = (await page.locator('#panel').boundingBox())!;
+    expect(menu.x).toBeGreaterThanOrEqual(panel.x);
+    expect(menu.x + menu.width).toBeLessThanOrEqual(panel.x + panel.width);
+    await page.click('#icsBtn', { timeout: 3000 });
+    await expect(page.locator('#msg')).toContainText('Chưa chọn lớp nào');
+  });
+}

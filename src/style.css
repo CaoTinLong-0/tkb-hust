@@ -223,7 +223,8 @@ label { font-weight: 700; }
 .empty { color: var(--mute); font-size: 14px; padding: 8px 0; }
 
 /* ---------- công cụ ---------- */
-.tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+/* position: relative để menu Xuất neo theo cả hàng: nút xuống dòng sát trái thì menu vẫn nằm trong khung */
+.tools { position: relative; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .plans { display: flex; gap: 8px 12px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
 .tabs { display: flex; gap: 4px; flex-wrap: wrap; }
 .tab { min-height: 34px; padding: 0 14px; border-color: var(--line); font-weight: 700; }
@@ -242,7 +243,6 @@ label { font-weight: 700; }
 .cmp tbody tr:hover { background: var(--hover); }
 .cmp tr.on th { color: var(--accent); }
 .cmp td.bad { color: var(--danger-text); font-weight: 800; }
-.export { position: relative; }
 .export summary { list-style: none; display: inline-flex; align-items: center; cursor: pointer; }
 .export[open] summary { background: var(--ink); color: var(--bg); }
 .export summary::-webkit-details-marker { display: none; }

@@ -31,6 +31,13 @@ jobs:
       - run: npx playwright test
         env:
           CI: '1'
+      # e2e hỏng: giữ lại ảnh / trace để xem
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright
+          path: test-results
+          retention-days: 7
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'
