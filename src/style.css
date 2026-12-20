@@ -1,14 +1,21 @@
-/* Phong cách: chữ đậm, viền đen dày, bóng đổ cứng lệch, nút "nảy" khi rê chuột.
-   Màu chủ đạo đỏ #c8102e trên nền trắng/đen, font Archivo. */
+/* Phong cách và hệ màu kiểu Codecademy: chữ đậm, viền navy dày, bóng đổ cứng lệch, nút "nảy" khi rê chuột.
+   Navy #10162F, tím hyper #3A10E5 (nút chính), vàng #FFD300 (điểm nhấn); chế độ tối nền navy, nút vàng. Font Archivo. */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#ffffff, #0d0d0d);
-  --ink: light-dark(#111111, #f4f4f4);
-  --mute: light-dark(#5c5c5c, #a6a6a6);
-  --line: light-dark(#d9d9d9, #333333);
-  --soft: light-dark(#f5f5f5, #1a1a1a);
-  --red: #c8102e;
-  --red-soft: light-dark(#fdecef, #2c1015);
+  --navy: #10162f;
+  --yellow: #ffd300;
+  --bg: light-dark(#ffffff, var(--navy));
+  --ink: light-dark(var(--navy), #ffffff);
+  --mute: light-dark(#575c74, #b4b8cc);
+  --line: light-dark(#d6d9e6, #353c5e);
+  --soft: light-dark(#f5f7ff, #1b2242);
+  --accent: light-dark(#3a10e5, var(--yellow));
+  --on-accent: light-dark(#ffffff, var(--navy));
+  --accent-soft: light-dark(#efebff, #2f2c1c);
+  --note: light-dark(#fffae5, #2a2716);
+  --danger: light-dark(#e91c11, #ff6b61);
+  --danger-soft: light-dark(#fff0ef, #3a1a24);
+  --ok: light-dark(#008a27, #5bd96c);
   --hour: 52px;
   --sh: 4px 4px 0 var(--ink);
   --b: 2px solid var(--ink);
@@ -17,7 +24,7 @@
 html { scroll-padding-top: 16px; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 Archivo, system-ui, sans-serif; overflow-x: clip; }
 button, input, select, textarea { font: inherit; color: inherit; }
-:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* ---------- nút ---------- */
@@ -27,7 +34,7 @@ button {
 }
 button:hover { transform: translate(-2px, -2px); box-shadow: var(--sh); }
 button:active { transform: translate(0, 0); box-shadow: none; }
-button.primary { background: var(--red); border-color: var(--ink); color: #fff; }
+button.primary { background: var(--accent); border-color: var(--ink); color: var(--on-accent); }
 button.small { min-height: 34px; padding: 0 12px; font-size: 13px; }
 button.ghost { border-color: var(--line); }
 button.ghost:hover { border-color: var(--ink); }
@@ -39,15 +46,15 @@ label { font-weight: 700; }
 /* ---------- đầu trang ---------- */
 .bar-top {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 10px clamp(16px, 3vw, 32px); background: #111; color: #fff; border-bottom: 4px solid var(--red);
+  padding: 10px clamp(16px, 3vw, 32px); background: var(--navy); color: #fff; border-bottom: 4px solid var(--yellow);
 }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font-weight: 800; font-size: 17px; }
-.logo { display: grid; place-items: center; width: 38px; height: 38px; background: var(--red); color: #fff; font-weight: 900; font-size: 13px; letter-spacing: .04em; border-radius: 4px; }
+.logo { display: grid; place-items: center; width: 38px; height: 38px; background: var(--yellow); color: var(--navy); font-weight: 900; font-size: 13px; letter-spacing: .04em; border-radius: 4px; }
 .badge { font-size: 12px; font-weight: 800; letter-spacing: .12em; border: 2px solid #fff; padding: 2px 8px; border-radius: 4px; }
 
 .hero { padding: 28px clamp(16px, 3vw, 32px) 18px; }
 .hero h1 { margin: 0; font-size: clamp(30px, 4.4vw, 54px); line-height: 1.02; font-weight: 900; font-stretch: 115%; letter-spacing: -.01em; max-width: 22ch; }
-.hero mark { background: linear-gradient(transparent 62%, light-dark(#ffc9d1, #6b0f1e) 62%); color: inherit; padding: 0 .08em; }
+.hero mark { background: linear-gradient(transparent 62%, light-dark(var(--yellow), #5c4d00) 62%); color: inherit; padding: 0 .08em; }
 .hero p { margin: 10px 0 0; color: var(--mute); max-width: 72ch; font-size: 16px; }
 
 /* ---------- bố cục ---------- */
@@ -74,22 +81,22 @@ label { font-weight: 700; }
   position: relative; display: grid; justify-items: center; gap: 2px; padding: 18px 14px; cursor: pointer; text-align: center;
   border: 2px dashed var(--ink); border-radius: 4px; background: var(--soft); transition: background-color .12s;
 }
-.file:hover, .file.over { background: var(--red-soft); border-color: var(--red); }
+.file:hover, .file.over { background: var(--accent-soft); border-color: var(--accent); }
 .file input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .file-ico { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--ink); color: var(--bg); font-weight: 900; margin-bottom: 4px; }
 .file b { font-size: 16px; word-break: break-word; }
 .file span:last-child { color: var(--mute); font-size: 13px; font-weight: 500; }
 .load { appearance: none; width: 100%; height: 12px; border: var(--b); border-radius: 999px; background: var(--soft); overflow: hidden; }
 .load::-webkit-progress-bar { background: var(--soft); }
-.load::-webkit-progress-value { background: repeating-linear-gradient(45deg, var(--red) 0 10px, #e0334f 10px 20px); background-size: 28px 100%; animation: load-stripes .6s linear infinite; transition: width .15s; }
-.load::-moz-progress-bar { background: var(--red); }
+.load::-webkit-progress-value { background: repeating-linear-gradient(45deg, var(--accent) 0 10px, color-mix(in srgb, var(--accent) 70%, white) 10px 20px); background-size: 28px 100%; animation: load-stripes .6s linear infinite; transition: width .15s; }
+.load::-moz-progress-bar { background: var(--accent); }
 @keyframes load-stripes { to { background-position: 28px 0; } }
 .msg div + div { margin-top: 4px; }
 .field { display: grid; gap: 6px; }
 .add { display: grid; gap: 6px; }
 .add-row { display: flex; gap: 8px; }
 .add-row input { flex: 1; }
-.msg { padding: 10px 12px; background: var(--red-soft); border-left: 5px solid var(--red); border-radius: 2px; font-size: 14px; }
+.msg { padding: 10px 12px; background: var(--note); border-left: 5px solid var(--yellow); border-radius: 2px; font-size: 14px; }
 .msg .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
 
 /* ---------- tổng kết ---------- */
@@ -112,8 +119,8 @@ label { font-weight: 700; }
 .course .meta { color: var(--mute); font-size: 13px; }
 .states { display: grid; gap: 2px; margin-top: 6px; }
 .state { font-size: 13px; font-weight: 700; }
-.state.ok::before { content: "✓ "; color: #1b7f4b; }
-.state.warn { color: var(--red); }
+.state.ok::before { content: "✓ "; color: var(--ok); }
+.state.warn { color: var(--danger); }
 .state.warn::before { content: "! "; }
 .course .btns { display: flex; gap: 6px; flex-direction: column; align-items: stretch; }
 .course.missing { opacity: .7; }
@@ -121,9 +128,9 @@ label { font-weight: 700; }
 .pickers { margin: 12px 0 0 20px; display: grid; gap: 12px; }
 .filters { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; }
 .chk { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; font-weight: 600; }
-.chk input { min-height: 0; width: 18px; height: 18px; accent-color: var(--red); }
+.chk input { min-height: 0; width: 18px; height: 18px; accent-color: var(--accent); }
 .comp h4 { margin: 0 0 6px; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
-.comp h4 a { color: var(--red); }
+.comp h4 a { color: var(--accent); }
 .units { display: grid; gap: 6px; max-height: 460px; overflow: auto; padding: 2px 8px 8px 2px; }
 .unit {
   display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 2px 10px; align-items: start;
@@ -133,14 +140,14 @@ label { font-weight: 700; }
 .unit:hover { border-color: var(--ink); box-shadow: 3px 3px 0 var(--ink); transform: translate(-1px, -1px); }
 .unit .tick { grid-row: span 3; width: 18px; height: 18px; border: 2px solid var(--ink); border-radius: 50%; margin-top: 2px; }
 .unit .id, .unit .ss, .unit .tags { grid-column: 2; }
-.unit.on { border-color: var(--red); background: var(--red-soft); box-shadow: 3px 3px 0 var(--red); }
-.unit.on .tick { background: var(--red); border-color: var(--red); box-shadow: inset 0 0 0 3px var(--red-soft); }
-.unit.clash:not(.on) { background: repeating-linear-gradient(135deg, transparent 0 8px, light-dark(#fff3f4, #1f0c10) 8px 16px); }
+.unit.on { border-color: var(--accent); background: var(--accent-soft); box-shadow: 3px 3px 0 var(--accent); }
+.unit.on .tick { background: var(--accent); border-color: var(--accent); box-shadow: inset 0 0 0 3px var(--accent-soft); }
+.unit.clash:not(.on) { background: repeating-linear-gradient(135deg, transparent 0 8px, var(--danger-soft) 8px 16px); }
 .unit .id { font-weight: 900; font-size: 16px; }
 .unit .ss { font-size: 13px; }
 .unit .tags { display: flex; gap: 6px; flex-wrap: wrap; font-size: 11px; margin-top: 4px; }
 .tag { padding: 1px 7px; border: 1.5px solid var(--line); border-radius: 3px; font-weight: 700; }
-.tag.red { border-color: var(--red); background: var(--red); color: #fff; }
+.tag.red { border-color: var(--danger); background: var(--danger); color: light-dark(#fff, var(--navy)); }
 .tag.note { font-weight: 500; }
 .empty { color: var(--mute); font-size: 14px; padding: 8px 0; }
 
@@ -174,8 +181,8 @@ label { font-weight: 700; }
 .blk span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .blk.short span:nth-child(n+4) { display: none; }
 .blk.ghost { background: var(--bg); color: var(--ink); border: 2px dashed var(--ink); box-shadow: none; z-index: 2; }
-.blk.clash { border-color: var(--red); outline: 2px solid var(--red); background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.22) 0 6px, transparent 6px 12px); }
-.blk.ghost.clash { color: var(--red); border-color: var(--red); background: var(--red-soft); }
+.blk.clash { border-color: var(--danger); outline: 2px solid var(--danger); background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.22) 0 6px, transparent 6px 12px); }
+.blk.ghost.clash { color: var(--danger); border-color: var(--danger); background: var(--danger-soft); }
 
 /* ---------- lớp đã chọn ---------- */
 .picked h2 { margin: 8px 0 6px; font-size: 18px; font-weight: 900; }
