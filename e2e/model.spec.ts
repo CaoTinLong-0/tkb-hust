@@ -58,9 +58,16 @@ test('tự xếp không chọn lớp của khóa khác', async ({ page }) => {
   await page.selectOption('#cohortSel', 'K70');
   await page.fill('#codeInput', 'SSH1111');
   await page.click('#addForm button[type=submit]');
-  for (let i = 0; i < 8; i++) {
-    await page.click('#autoBtn');
-    await expect(page.locator('.state')).not.toContainText('160040');
-    await page.click('#clearBtn');
+  await page.click('#autoBtn');
+  await expect(page.locator('#autoTitle')).toContainText('Phương án 1/');
+  // duyệt hết các phương án: không phương án nào dùng lớp 160040 (dành cho K69)
+  const n = +(await page.locator('#autoTitle').textContent())!.split('/')[1];
+  for (let i = 0; i < n; i++) {
+    await expect(page.locator('.blk.ghost').first()).toBeVisible();
+    await expect(page.locator('.blk.ghost')).not.toContainText(['160040']);
+    if (i < n - 1) await page.click('#autoNext');
   }
+  await page.click('#autoApply');
+  await expect(page.locator('.state.ok')).toHaveCount(1);
+  await expect(page.locator('.state')).not.toContainText('160040');
 });

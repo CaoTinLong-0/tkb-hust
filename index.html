@@ -92,7 +92,24 @@
       <summary>Tùy chọn khi tự xếp</summary>
       <div id="offDays" class="off"></div>
       <label class="chk"><input type="checkbox" id="skipFull"> Bỏ qua lớp đã đầy</label>
+      <fieldset class="prefs" id="prefs">
+        <legend>Ưu tiên khi chấm điểm</legend>
+        <label class="chk"><input type="checkbox" data-pref="fewDays"> Ít ngày lên trường</label>
+        <label class="chk"><input type="checkbox" data-pref="fewGaps"> Ít giờ trống giữa các buổi</label>
+        <label class="chk"><input type="checkbox" data-pref="avoidEarly"> Tránh tiết 1 (6:45)</label>
+        <label class="chk"><input type="checkbox" data-pref="avoidEvening"> Tránh buổi tối</label>
+      </fieldset>
     </details>
+    <div id="autoBox" class="auto" hidden aria-live="polite">
+      <div class="auto-info"><b id="autoTitle"></b><span id="autoStats"></span></div>
+      <div class="auto-btns">
+        <button type="button" id="autoStop" class="small">Dừng</button>
+        <button type="button" id="autoPrev" class="small" aria-label="Phương án trước">← Trước</button>
+        <button type="button" id="autoNext" class="small" aria-label="Phương án sau">Sau →</button>
+        <button type="button" id="autoApply" class="small primary">Áp dụng</button>
+        <button type="button" id="autoClose" class="small ghost">Hủy</button>
+      </div>
+    </div>
     <div class="grid-wrap" id="gridWrap">
       <div id="grid" class="grid"></div>
     </div>

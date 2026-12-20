@@ -1,0 +1,143 @@
+// Tự xếp: chạy tìm kiếm trong worker, duyệt các phương án (Trước / Sau), Áp dụng hoặc Hủy.
+import { unitAllowed, type ComponentId } from '../data/model';
+import { runSearch, type SearchJob } from '../engine/run-search';
+import type { Blocked, FixedPick, Prefs, SearchGroup, Solution } from '../engine/search';
+import { course, ctx, picks, save } from './ctx';
+import { $, esc } from './dom';
+import { say } from './msg';
+
+let job: SearchJob | null = null;
+let sols: Solution[] = [];
+let at = 0;
+
+const box = () => $('autoBox');
+const fmtH = (min: number) => (min % 60 ? (min / 60).toFixed(1).replace('.', ',') : String(min / 60));
+const btns = (running: boolean) => {
+  $('autoStop').hidden = !running;
+  for (const id of ['autoPrev', 'autoNext', 'autoApply']) $(id).hidden = running;
+};
+
+function show(): void {
+  const s = sols[at];
+  if (!s) return;
+  ctx.trial = s.pick;
+  box().hidden = false;
+  btns(false);
+  $('autoTitle').textContent = `Phương án ${at + 1}/${sols.length}`;
+  const st = s.stats;
+  $('autoStats').textContent = [
+    `${st.days} ngày lên trường`,
+    st.gapMin ? `trống ${fmtH(st.gapMin)} giờ` : 'không giờ trống',
+    st.early ? `${st.early} buổi tiết 1` : '',
+    st.evening ? `${st.evening} buổi tối` : '',
+    st.full ? `${st.full} lớp đã đầy` : '',
+  ].filter(Boolean).join(' · ');
+  $<HTMLButtonElement>('autoPrev').disabled = at === 0;
+  $<HTMLButtonElement>('autoNext').disabled = at === sols.length - 1;
+  ctx.renderGrid();
+}
+
+/** Đóng khung duyệt phương án (gọi cả khi người dùng tự chọn lớp khác) */
+export function closeAuto(): void {
+  job?.stop();
+  job = null;
+  sols = [];
+  if (!ctx.trial && box().hidden) return;
+  ctx.trial = null;
+  box().hidden = true;
+  ctx.renderGrid();
+}
+
+/** Giải thích vì sao không xếp được (chữ từ file Excel đều được escape) */
+export function blockedHtml(b: Blocked[]): string {
+  return b.map(x => {
+    const name = esc(x.label);
+    if (!x.total) return `<div><b>${name}</b>: không có lớp nào hợp khóa / bộ lọc học lại.</div>`;
+    const parts = x.reasons.map(r =>
+      r.kind === 'clash' ? `${r.n} lớp trùng với ${esc(r.by.join(', '))}`
+      : r.kind === 'off' ? `${r.n} lớp vào buổi muốn nghỉ`
+      : r.kind === 'full' ? `${r.n} lớp đã đầy`
+      : `${r.n} lớp bị hủy`);
+    return `<div><b>${name}</b> bị chặn: ${parts.join('; ')}.</div>`;
+  }).join('') + '<div class="hint">Thử bỏ chọn / mở khóa lớp gây chặn, bớt buổi muốn nghỉ, hoặc bỏ “Bỏ qua lớp đã đầy”.</div>';
+}
+
+function start(): void {
+  const s = ctx.state;
+  if (!ctx.data || !s.courses.length) return say('Thêm môn trước khi tự xếp.');
+  closeAuto();
+  const list = picks();
+  const fixed: FixedPick[] = list.map(p => ({ ref: p.co.key + '#' + p.c.id, label: p.co.hp + (p.c.id === 'tn' ? ' (TN)' : ''), u: p.u }));
+  const groups: SearchGroup[] = [];
+  for (const key of s.courses) {
+    const co = course(key);
+    if (!co) continue;
+    for (const c of co.components) {
+      if (list.some(p => p.co.key === key && p.c.id === c.id)) continue;
+      groups.push({ ref: key + '#' + c.id, label: co.hp + (c.id === 'tn' ? ' (TN)' : ''), units: c.units.filter(u => unitAllowed(u, s)) });
+    }
+  }
+  if (!groups.length) return say('Tất cả môn đã có lớp. Bỏ chọn môn nào muốn xếp lại (lớp đã khóa sẽ giữ nguyên) rồi bấm lại.');
+  say('');
+  box().hidden = false;
+  btns(true);
+  $('autoTitle').textContent = 'Đang tìm phương án…';
+  $('autoStats').textContent = `${groups.length} thành phần cần xếp, giữ ${fixed.length} lớp đã chọn`;
+  const t0 = performance.now();
+  job = runSearch({ groups, fixed, off: s.off, skipFull: s.skipFull, prefs: s.prefs }, (steps, best) => {
+    $('autoStats').textContent = `Đã thử ${steps.toLocaleString('vi-VN')} tổ hợp · có ${best.length} phương án`;
+  });
+  const mine = job;
+  job.promise.then(r => {
+    if (job !== mine) return; // đã bị hủy / chạy lại
+    job = null;
+    sols = r.solutions;
+    at = 0;
+    if (sols.length) {
+      show();
+      if (!r.complete) say(`Dừng sau ${Math.round((performance.now() - t0) / 100) / 10} giây; đây là ${sols.length} phương án tốt nhất tìm được tới lúc đó.`);
+      return;
+    }
+    box().hidden = true;
+    ctx.trial = null;
+    if (r.blocked.length) say(blockedHtml(r.blocked), true);
+    else say(r.complete ? 'Không có cách xếp nào không trùng.' : 'Quá nhiều tổ hợp mà chưa tìm được cách xếp. Hãy chọn tay vài môn rồi tự xếp tiếp.');
+  }).catch(e => {
+    job = null;
+    box().hidden = true;
+    say('Lỗi khi tự xếp: ' + (e instanceof Error ? e.message : String(e)));
+  });
+}
+
+function apply(): void {
+  const s = sols[at];
+  if (!s) return;
+  for (const [ref, key] of Object.entries(s.pick)) {
+    const [k, cid] = ref.split('#');
+    (ctx.state.sel[k] ||= {})[cid as ComponentId] = key;
+  }
+  const n = Object.keys(s.pick).length;
+  closeAuto();
+  say(`Đã áp dụng phương án: xếp ${n} lớp.`);
+  ctx.renderAll();
+}
+
+export function renderPrefs(): void {
+  const p = ctx.state.prefs;
+  for (const el of document.querySelectorAll<HTMLInputElement>('[data-pref]')) el.checked = p[el.dataset.pref as keyof Prefs];
+}
+
+export function initAuto(): void {
+  $('autoBtn').addEventListener('click', start);
+  $('autoStop').addEventListener('click', () => job?.stop());
+  $('autoPrev').addEventListener('click', () => { if (at > 0) { at--; show(); } });
+  $('autoNext').addEventListener('click', () => { if (at < sols.length - 1) { at++; show(); } });
+  $('autoApply').addEventListener('click', apply);
+  $('autoClose').addEventListener('click', closeAuto);
+  $('prefs').addEventListener('change', e => {
+    const el = e.target as HTMLInputElement;
+    ctx.state.prefs[el.dataset.pref as keyof Prefs] = el.checked;
+    save();
+  });
+  renderPrefs();
+}

@@ -15,6 +15,7 @@ export const ctx = {
   state: loadState(),
   data: null as Data | null,
   preview: null as Preview | null, // lớp đang rê chuột
+  trial: null as Record<string, string> | null, // phương án tự xếp đang xem: "hp|prog#main" -> khóa phương án
   renderAll: () => {},
   renderGrid: () => {},
 };

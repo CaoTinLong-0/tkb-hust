@@ -1,0 +1,80 @@
+// Giai đoạn 5: tự xếp nhiều phương án, duyệt Trước/Sau, Áp dụng; báo môn bị chặn.
+import { expect, test } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
+
+const fixture = (f: string) => fileURLToPath(new URL('../test/fixtures/out/' + f, import.meta.url));
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/');
+  await page.setInputFiles('#fileInput', fixture('standard.xlsx'));
+  await expect(page.locator('#fileInfo')).toContainText('16 lớp');
+  await page.selectOption('#progSel', 'CT CHUẨN');
+});
+
+test('tự xếp: duyệt phương án, áp dụng, không trùng; giữ lớp đã chọn', async ({ page }) => {
+  await page.fill('#codeInput', 'IT3100 MI1114 SSH1111 PH1110');
+  await page.click('#addForm button[type=submit]');
+  await page.click('button[data-act="toggle"][data-k="IT3100|CT CHUẨN"]');
+  await page.click('[data-u="160001+160003"]'); // chọn tay, phải giữ nguyên
+  await page.click('#autoBtn');
+  await expect(page.locator('#autoTitle')).toHaveText(/^Phương án 1\/\d+$/);
+  await expect(page.locator('#autoStats')).toContainText('ngày lên trường');
+  await expect(page.locator('#autoPrev')).toBeDisabled();
+  // xem trước bằng khối nét đứt, chưa đổi lựa chọn
+  await expect(page.locator('.blk.ghost').first()).toBeVisible();
+  await expect(page.locator('.blk.ghost.clash')).toHaveCount(0);
+  const first = await page.locator('.blk.ghost').allTextContents();
+  const n = +(await page.locator('#autoTitle').textContent())!.split('/')[1];
+  if (n > 1) {
+    await page.click('#autoNext');
+    await expect(page.locator('#autoTitle')).toHaveText(`Phương án 2/${n}`);
+    await expect(page.locator('#autoPrev')).toBeEnabled();
+    expect(await page.locator('.blk.ghost').allTextContents()).not.toEqual(first);
+    await page.click('#autoPrev');
+  }
+  await page.click('#autoApply');
+  await expect(page.locator('#autoBox')).toBeHidden();
+  await expect(page.locator('.blk.ghost')).toHaveCount(0);
+  await expect(page.locator('.state.warn')).toHaveCount(0); // đủ lớp, không trùng
+  await expect(page.locator('#clashStat b')).toHaveText('0');
+  await expect(page.locator('#c-IT3100\\|CT\\ CHUẨN .state.ok')).toContainText('160001 + 160003');
+  expect((await page.locator('.blk:not(.ghost)').allTextContents()).sort()).toEqual(first.concat(
+    await page.locator('.blk:not(.ghost)', { hasText: 'IT3100' }).allTextContents()).sort());
+});
+
+test('tự xếp: Hủy không đổi gì; lớp đã khóa giữ nguyên', async ({ page }) => {
+  await page.fill('#codeInput', 'MI1114 SSH1111');
+  await page.click('#addForm button[type=submit]');
+  await page.click('#autoBtn');
+  await expect(page.locator('#autoTitle')).toContainText('Phương án 1/');
+  await page.click('#autoClose');
+  await expect(page.locator('#autoBox')).toBeHidden();
+  await expect(page.locator('.blk')).toHaveCount(0);
+  await expect(page.locator('.state.warn')).toHaveCount(2);
+});
+
+test('không xếp được: chỉ ra môn bị chặn và lớp chặn', async ({ page }) => {
+  await page.fill('#codeInput', 'MI1114 SSH1111');
+  await page.click('#addForm button[type=submit]');
+  await page.click('button[data-act="toggle"][data-k="MI1114|CT CHUẨN"]');
+  await page.click('[data-u="160010"]'); // T3, T5 06:45 -> trùng 160051 (T5 06:45)
+  await page.click('#opts summary');
+  await page.click('[data-off="8s"]');
+  await page.click('[data-off="8c"]');
+  await page.click('#autoBtn');
+  const msg = page.locator('#msg');
+  await expect(msg).toContainText('SSH1111 bị chặn');
+  await expect(msg).toContainText('1 lớp trùng với MI1114 (160010)');
+  await expect(msg).toContainText('2 lớp vào buổi muốn nghỉ');
+  await expect(msg).toContainText('1 lớp bị hủy'); // 160050
+  await expect(page.locator('#autoBox')).toBeHidden();
+});
+
+test('tiêu chí ưu tiên được lưu', async ({ page }) => {
+  await page.click('#opts summary');
+  await page.uncheck('[data-pref="avoidEarly"]');
+  await page.reload();
+  await page.click('#opts summary');
+  await expect(page.locator('[data-pref="avoidEarly"]')).not.toBeChecked();
+  await expect(page.locator('[data-pref="fewDays"]')).toBeChecked();
+});

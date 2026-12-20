@@ -1,5 +1,6 @@
 // Trạng thái ứng dụng + lưu trữ (localStorage cho lựa chọn, IndexedDB cho file TKB).
 import type { ComponentId } from './data/model';
+import { DEFAULT_PREFS, type Prefs } from './engine/search';
 
 export interface State {
   prog: string;
@@ -18,6 +19,7 @@ export interface State {
   locks: Record<string, Partial<Record<ComponentId, boolean>>>; // lớp đã khóa: tự xếp / bỏ chọn tất cả không đụng vào
   recent: string[]; // mã HP thêm gần đây (mới nhất trước)
   skipFull: boolean;
+  prefs: Prefs; // tiêu chí ưu tiên khi tự xếp
   fileName: string;
 }
 
@@ -25,12 +27,13 @@ export interface State {
 const STORE = 'tkb-tu-chon:v1';
 
 export const defaultState = (): State => ({
-  prog: '', courses: [], sel: {}, off: [], open: {}, week: 0, hideClash: false, hideFull: false, cohort: '', hideRetake: false, hideOff: false, sortBy: 'id', days: [], locks: {}, recent: [], skipFull: false, fileName: '',
+  prog: '', courses: [], sel: {}, off: [], open: {}, week: 0, hideClash: false, hideFull: false, cohort: '', hideRetake: false, hideOff: false, sortBy: 'id', days: [], locks: {}, recent: [], skipFull: false, prefs: { ...DEFAULT_PREFS }, fileName: '',
 });
 
 export function loadState(): State {
   const s = defaultState();
   try { Object.assign(s, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch { /* bỏ qua dữ liệu hỏng */ }
+  s.prefs = { ...DEFAULT_PREFS, ...s.prefs };
   return s;
 }
 

@@ -2,6 +2,7 @@ import './style.css';
 import { ctx, save } from './ui/ctx';
 import { collapseAll, initCourses, renderCohorts, renderCourses, renderProg, renderRecent, renderSum } from './ui/courses';
 import { closeSuggest, initSuggest } from './ui/suggest';
+import { initAuto } from './ui/auto';
 import { initFile } from './ui/file';
 import { initGrid, renderGrid, renderWeeks } from './ui/grid';
 import { initOcr } from './ui/ocr';
@@ -25,6 +26,7 @@ initSuggest();
 initOcr();
 initGrid();
 initTools();
+initAuto();
 initFile(() => {
   renderProg();
   renderCohorts();

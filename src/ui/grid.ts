@@ -41,6 +41,13 @@ export function renderGrid(): void {
       for (const s of u.slots) if (inWeek(s)) blocks.push({ s, co, c: comp(co, preview.c)!, u, ghost: true });
     }
   }
+  if (ctx.trial) {
+    for (const [ref, key] of Object.entries(ctx.trial)) {
+      const [k, cid] = ref.split('#');
+      const co = course(k), u = co && unitOf(co, cid, key);
+      if (co && u) for (const s of u.slots) if (inWeek(s)) blocks.push({ s, co, c: comp(co, cid)!, u, ghost: true });
+    }
+  }
   for (const b of blocks) b.clash = blocks.some(o => o !== b && o.u !== b.u && !(o.co.key === b.co.key && o.c.id === b.c.id) && slotsClash(b.s, o.s));
 
   let top = 390, bot = 1290; // 6:30 -> 21:30
