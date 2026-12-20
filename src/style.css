@@ -208,6 +208,8 @@ label { font-weight: 700; }
 .unit.on { border-color: var(--accent); background: var(--accent-soft); box-shadow: 3px 3px 0 var(--accent); }
 .unit.on .tick { background: var(--accent); border-color: var(--accent); box-shadow: inset 0 0 0 3px var(--accent-soft); }
 .unit.clash:not(.on) { background: repeating-linear-gradient(135deg, transparent 0 8px, var(--danger-soft) 8px 16px); }
+/* vào giờ bận: gạch chéo vàng (cả lớp đang chọn); lớp trùng giữ kiểu đỏ */
+.unit.busy-hit:not(.clash) { background-image: repeating-linear-gradient(135deg, transparent 0 8px, color-mix(in srgb, var(--busy) 20%, transparent) 8px 16px); }
 .unit .id { font-weight: 900; font-size: 16px; }
 .unit .ss { font-size: 13px; }
 .unit .tags { display: flex; gap: 6px; flex-wrap: wrap; font-size: 11px; margin-top: 4px; }

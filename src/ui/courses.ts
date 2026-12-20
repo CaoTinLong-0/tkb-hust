@@ -167,7 +167,7 @@ function renderPickers(co: Course, list: Pick[], offS: OffRange[]): string {
         // ghi chú chỉ là tên khóa (vd "K70") đã hiện thành nhãn khóa ở trên
         const notes = [...new Set(u.classes.map(x => x.note).filter(n => n && !u.cohorts.includes(n.trim().toUpperCase().replace(/\s+/g, ''))))];
         if (notes.length) tags.push(`<span class="tag note">${esc(notes.join(' · '))}</span>`);
-        return `<button type="button" class="unit ${on ? 'on' : ''} ${cl.length ? 'clash' : ''}" data-act="pick" data-k="${esc(co.key)}" data-c="${c.id}" data-u="${esc(u.key)}" aria-pressed="${on}" aria-label="${on ? 'Bỏ chọn' : 'Chọn'} lớp ${esc(u.key.replace('+', ' và '))}${cl.length ? ', bị trùng lịch' : ''}">
+        return `<button type="button" class="unit ${on ? 'on' : ''} ${cl.length ? 'clash' : ''} ${hitsOff ? 'busy-hit' : ''}" data-act="pick" data-k="${esc(co.key)}" data-c="${c.id}" data-u="${esc(u.key)}" aria-pressed="${on}" aria-label="${on ? 'Bỏ chọn' : 'Chọn'} lớp ${esc(u.key.replace('+', ' và '))}${cl.length ? ', bị trùng lịch' : ''}${hitsOff ? ', vào giờ bận' : ''}">
           <span class="tick" aria-hidden="true"></span>
           <span class="id">${esc(u.key.replace('+', ' + '))}</span>
           <span class="ss">${u.slots.length ? u.slots.map(x => `<div>${esc(slotText(x))}</div>`).join('') : '<div>Chưa có lịch</div>'}</span>

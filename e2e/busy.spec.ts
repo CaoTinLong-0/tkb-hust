@@ -98,6 +98,8 @@ test('lọc và tự xếp tránh khung giờ', async ({ page }) => {
   await expect(ids).toHaveText(['160011']);
   await page.uncheck('input[data-f="hideOff"]');
   await expect(page.locator('[data-u="160010"]')).toContainText('vào giờ bận');
+  await expect(page.locator('[data-u="160010"]')).toHaveCSS('background-image', /repeating-linear-gradient/);
+  await expect(page.locator('[data-u="160011"]')).toHaveCSS('background-image', 'none');
   await expect(page.locator('[data-u="160011"]')).not.toContainText('vào giờ bận');
 
   await page.click('#autoBtn');
