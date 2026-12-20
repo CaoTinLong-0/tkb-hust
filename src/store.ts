@@ -12,6 +12,11 @@ export interface State {
   hideFull: boolean; // ẩn lớp đầy và lớp hủy
   cohort: string; // khóa của người dùng ("K70"); rỗng = không lọc
   hideRetake: boolean; // ẩn lớp học lại
+  hideOff: boolean; // chỉ hiện lớp không rơi vào buổi muốn nghỉ
+  sortBy: 'id' | 'time' | 'vacancy';
+  days: number[]; // chỉ hiện lớp học trong các thứ này (rỗng = mọi thứ)
+  locks: Record<string, Partial<Record<ComponentId, boolean>>>; // lớp đã khóa: tự xếp / bỏ chọn tất cả không đụng vào
+  recent: string[]; // mã HP thêm gần đây (mới nhất trước)
   skipFull: boolean;
   fileName: string;
 }
@@ -20,7 +25,7 @@ export interface State {
 const STORE = 'tkb-tu-chon:v1';
 
 export const defaultState = (): State => ({
-  prog: '', courses: [], sel: {}, off: [], open: {}, week: 0, hideClash: false, hideFull: false, cohort: '', hideRetake: false, skipFull: false, fileName: '',
+  prog: '', courses: [], sel: {}, off: [], open: {}, week: 0, hideClash: false, hideFull: false, cohort: '', hideRetake: false, hideOff: false, sortBy: 'id', days: [], locks: {}, recent: [], skipFull: false, fileName: '',
 });
 
 export function loadState(): State {

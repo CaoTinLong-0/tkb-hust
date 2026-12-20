@@ -56,7 +56,15 @@ export function initTools(): void {
     say(`Đã xếp ${r.pick.size} lớp còn trống. Bấm “Tự xếp” lần nữa sau khi bỏ chọn để ra phương án khác.`);
     ctx.renderAll();
   });
-  $('clearBtn').addEventListener('click', () => { s.sel = {}; say(''); ctx.renderAll(); });
+  // bỏ chọn tất cả, trừ các lớp đã khóa
+  $('clearBtn').addEventListener('click', () => {
+    for (const key of Object.keys(s.sel)) {
+      for (const cid of Object.keys(s.sel[key]) as ('main' | 'tn')[]) if (!s.locks[key]?.[cid]) delete s.sel[key][cid];
+    }
+    const kept = Object.values(s.locks).reduce((n, l) => n + Object.values(l).filter(Boolean).length, 0);
+    say(kept ? `Đã bỏ chọn; giữ ${kept} lớp đang khóa.` : '');
+    ctx.renderAll();
+  });
   $('copyBtn').addEventListener('click', async () => {
     const ids = [...new Set(picks().flatMap(p => p.u.classes.map(x => x.id)))];
     if (!ids.length) return say('Chưa chọn lớp nào.');

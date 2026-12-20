@@ -1,6 +1,7 @@
 import './style.css';
 import { ctx, save } from './ui/ctx';
-import { initCourses, renderCohorts, renderCourses, renderList, renderProg, renderSum } from './ui/courses';
+import { collapseAll, initCourses, renderCohorts, renderCourses, renderProg, renderRecent, renderSum } from './ui/courses';
+import { closeSuggest, initSuggest } from './ui/suggest';
 import { initFile } from './ui/file';
 import { initGrid, renderGrid, renderWeeks } from './ui/grid';
 import { initOcr } from './ui/ocr';
@@ -10,6 +11,7 @@ import { initTools, renderOff, renderPicked } from './ui/tools';
 ctx.renderGrid = renderGrid;
 ctx.renderAll = () => {
   renderSum();
+  renderRecent();
   renderCourses();
   renderGrid();
   renderPicked();
@@ -19,13 +21,13 @@ ctx.renderAll = () => {
 
 initTheme();
 initCourses();
+initSuggest();
 initOcr();
 initGrid();
 initTools();
 initFile(() => {
   renderProg();
   renderCohorts();
-  renderList();
   renderWeeks();
   ctx.renderAll();
 });
@@ -35,3 +37,17 @@ renderCohorts();
 renderSum();
 renderGrid();
 
+
+// phím tắt: "/" vào ô thêm môn, Esc thu gọn mọi môn
+document.addEventListener('keydown', e => {
+  const t = e.target as HTMLElement;
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable;
+  if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    document.getElementById('codeInput')?.focus();
+  } else if (e.key === 'Escape') {
+    closeSuggest();
+    if (typing) (t as HTMLInputElement).blur();
+    collapseAll();
+  }
+});

@@ -1,15 +1,19 @@
 // Cột trái: chương trình, thêm môn, danh sách môn và các phương án lớp.
-import { unitAllowed, type Course } from '../data/model';
-import { unitHitsOff } from '../engine/conflict';
-import { clashesWith, clashText, colorOf, course, ctx, off, picks, save, slotText, unitOf, warningsWith, type Pick } from './ctx';
+import { unitAllowed, type ComponentId, type Course } from '../data/model';
+import { unitHitsOff, unitsClash } from '../engine/conflict';
+import { sortUnits, unitInDays, vacancy } from '../engine/pick';
+import { clashesWith, clashText, colorOf, course, ctx, DAYS, off, picks, save, slotText, unitOf, warningsWith, type Pick } from './ctx';
 import { $, esc } from './dom';
 import { say } from './msg';
 
 const CODE_RE = /^[A-Z]{2,4}\d{3,5}[A-Z]?$/;
+const RECENT_MAX = 12;
 
 /** Thêm môn vào danh sách; môn mới mặc định thu gọn (bấm "Chọn lớp" để mở). */
-function addCourse(key: string) {
+export function addCourse(key: string): void {
   const s = ctx.state;
+  const hp = key.split('|')[0];
+  s.recent = [hp, ...s.recent.filter(x => x !== hp)].slice(0, RECENT_MAX);
   if (s.courses.includes(key)) return;
   s.courses.push(key);
   delete s.open[key];
@@ -34,16 +38,21 @@ export function renderCohorts(): void {
   $<HTMLInputElement>('hideRetake').checked = s.hideRetake;
 }
 
-/** Gợi ý mã học phần */
-export function renderList(): void {
-  const data = ctx.data;
-  if (!data) return;
-  const prog = ctx.state.prog;
-  const seen = new Set<string>();
-  $('codeList').innerHTML = [...data.courses.values()]
-    .filter(co => !prog || co.prog === prog)
-    .filter(co => !seen.has(co.hp + co.name) && !!seen.add(co.hp + co.name))
-    .map(co => `<option value="${esc(co.hp)}">${esc(co.name)}${prog ? '' : ' · ' + esc(co.prog)}</option>`).join('');
+/** "Học phần gần đây": mã đã thêm trước đó mà hiện không có trong danh sách */
+export function renderRecent(): void {
+  const s = ctx.state;
+  const now = new Set(s.courses.map(k => k.split('|')[0]));
+  const list = s.recent.filter(hp => !now.has(hp));
+  $('recent').innerHTML = ctx.data && list.length
+    ? `<span>Gần đây:</span>${list.map(hp => `<button type="button" class="small ghost" data-recent="${esc(hp)}">${esc(hp)}</button>`).join('')}`
+    : '';
+}
+
+/** Số cặp lựa chọn trùng lịch nhau */
+export function clashCount(list: Pick[] = picks()): number {
+  let n = 0;
+  for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) if (unitsClash(list[i].u, list[j].u)) n++;
+  return n;
 }
 
 export function renderSum(): void {
@@ -51,9 +60,12 @@ export function renderSum(): void {
   const cos = s.courses.map(course).filter((c): c is Course => !!c);
   const cr = cos.reduce((n, c) => n + (c.credits || 0), 0);
   const done = cos.filter(co => co.components.every(c => s.sel[co.key]?.[c.id])).length;
+  const clash = clashCount();
   $('sum').innerHTML = cos.length
-    ? `<div class="stat"><b>${cr}</b><span>tín chỉ</span></div><div class="stat"><b>${cos.length}</b><span>môn</span></div><div class="stat"><b>${done}/${cos.length}</b><span>đủ lớp</span></div>`
-    : `<p class="hint">${ctx.data ? 'Chưa có môn nào. Nhập mã học phần ở trên.' : 'Mở file TKB để bắt đầu.'}</p>`;
+    ? `<div class="stat"><b>${cr}</b><span>tín chỉ</span></div><div class="stat"><b>${cos.length}</b><span>môn</span></div>` +
+      `<div class="stat ${done === cos.length ? 'good' : ''}"><b>${done}/${cos.length}</b><span>đủ lớp</span></div>` +
+      `<div class="stat ${clash ? 'bad' : ''}" id="clashStat"><b>${clash}</b><span>chỗ trùng</span></div>`
+    : `<p class="hint">${ctx.data ? 'Chưa có môn nào. Nhập mã hoặc tên học phần ở trên.' : 'Mở file TKB để bắt đầu.'}</p>`;
 }
 
 export function renderCourses(): void {
@@ -72,7 +84,9 @@ export function renderCourses(): void {
       if (!u) return `<span class="state warn">${esc(c.label)}: chưa chọn</span>`;
       const cl = clashesWith(co, c.id, u, list);
       const wn = cl.length ? [] : warningsWith(co, c.id, u, list);
-      return `<span class="state ${cl.length ? 'warn' : 'ok'}">${esc(c.label)}: ${esc(u.key.replace('+', ' + '))}${cl.length ? ' · trùng ' + esc(clashText(cl)) : ''}</span>` +
+      const locked = !!s.locks[key]?.[c.id];
+      return `<span class="state ${cl.length ? 'warn' : 'ok'}">${esc(c.label)}: ${esc(u.key.replace('+', ' + '))}${cl.length ? ' · trùng ' + esc(clashText(cl)) : ''}
+          <button type="button" class="lock ${locked ? 'on' : ''}" data-act="lock" data-k="${esc(key)}" data-c="${c.id}" aria-pressed="${locked}" title="${locked ? 'Đang khóa: tự xếp và “Bỏ chọn tất cả” không đổi lớp này. Bấm để mở khóa.' : 'Khóa lớp này để tự xếp không đổi'}">${locked ? '🔒 Đã khóa' : '🔓 Khóa'}</button></span>` +
         (wn.length ? `<span class="state soft">Sát giờ, khác khu: ${esc(wn.map(w => `${w.from} → ${w.to}`).join(', '))}</span>` : '');
     }).join('');
     const open = !!s.open[key];
@@ -95,42 +109,64 @@ export function renderCourses(): void {
   }).join('');
 }
 
+function renderFilters(): string {
+  const s = ctx.state;
+  return `<div class="filters">
+      <label class="sort">Sắp xếp
+        <select data-f="sortBy">
+          <option value="id" ${s.sortBy === 'id' ? 'selected' : ''}>Mã lớp</option>
+          <option value="time" ${s.sortBy === 'time' ? 'selected' : ''}>Thứ, giờ</option>
+          <option value="vacancy" ${s.sortBy === 'vacancy' ? 'selected' : ''}>Còn nhiều chỗ</option>
+        </select>
+      </label>
+      <label class="chk"><input type="checkbox" data-f="hideClash" ${s.hideClash ? 'checked' : ''}> Ẩn lớp bị trùng</label>
+      <label class="chk"><input type="checkbox" data-f="hideFull" ${s.hideFull ? 'checked' : ''}> Ẩn lớp đầy, hủy</label>
+      <label class="chk"><input type="checkbox" data-f="hideOff" ${s.hideOff ? 'checked' : ''}> Tránh buổi nghỉ</label>
+      <div class="days" role="group" aria-label="Chỉ hiện lớp học vào các thứ">${DAYS.map(d => {
+        const on = s.days.includes(d);
+        return `<button type="button" class="day ${on ? 'on' : ''}" data-day="${d}" aria-pressed="${on}">${d === 8 ? 'CN' : 'T' + d}</button>`;
+      }).join('')}</div>
+    </div>`;
+}
+
 function renderPickers(co: Course, list: Pick[], offS: Set<string>): string {
   const s = ctx.state;
   const sel = s.sel[co.key] || {};
   return `<div class="pickers">
-    <div class="filters">
-      <label class="chk"><input type="checkbox" data-f="hideClash" ${s.hideClash ? 'checked' : ''}> Ẩn lớp bị trùng</label>
-      <label class="chk"><input type="checkbox" data-f="hideFull" ${s.hideFull ? 'checked' : ''}> Ẩn lớp đầy, lớp hủy</label>
-    </div>
+    ${renderFilters()}
     ${co.components.map(c => {
-      let otherCohort = 0;
-      const rows = c.units.map(u => {
+      let otherCohort = 0, filtered = 0;
+      const rows = sortUnits(c.units, s.sortBy).map(u => {
         const on = sel[c.id] === u.key;
         const cl = clashesWith(co, c.id, u, list);
+        const hitsOff = unitHitsOff(u, offS);
         if (!on && !unitAllowed(u, s)) { otherCohort++; return ''; }
-        if (!on && ((s.hideClash && cl.length) || (s.hideFull && (u.full || u.cancelled)))) return '';
+        if (!on && ((s.hideClash && cl.length) || (s.hideFull && (u.full || u.cancelled)) || (s.hideOff && hitsOff) || !unitInDays(u, s.days))) { filtered++; return ''; }
         const tags: string[] = [];
         for (const k of u.cohorts) tags.push(`<span class="tag cohort">${esc(k)}</span>`);
         if (u.forAll) tags.push('<span class="tag cohort">Toàn trường</span>');
         if (u.retake) tags.push('<span class="tag cohort">Học lại</span>');
         u.classes.forEach(x => { if (x.type) tags.push(`<span class="tag">${esc(x.id)}: ${esc(x.type)}</span>`); });
         const dk = u.classes.map(x => (x.max ? `${isNaN(x.dk) ? '?' : x.dk}/${x.max}` : '')).filter(Boolean).join(', ');
-        if (dk) tags.push(`<span class="tag ${u.full ? 'red' : ''}">ĐK ${dk}${u.full ? ' · đầy' : ''}</span>`);
+        const vac = vacancy(u);
+        if (dk) tags.push(`<span class="tag ${u.full ? 'red' : ''}" title="Đăng ký / tối đa">ĐK ${dk}${u.full ? ' · đầy' : isNaN(vac) ? '' : ` · còn ${vac}`}</span>`);
         if (u.cancelled) tags.push('<span class="tag red">Hủy</span>');
-        if (unitHitsOff(u, offS)) tags.push('<span class="tag">vào buổi muốn nghỉ</span>');
+        if (hitsOff) tags.push('<span class="tag">vào buổi muốn nghỉ</span>');
         if (cl.length) tags.push(`<span class="tag red">Trùng ${esc(clashText(cl))}</span>`);
         else for (const w of warningsWith(co, c.id, u, list)) tags.push(`<span class="tag warn" title="Hai buổi chỉ cách ${w.gap} phút">Sát giờ ${esc(w.item.co.hp)}: ${esc(w.from)} → ${esc(w.to)}</span>`);
         const notes = [...new Set(u.classes.map(x => x.note).filter(Boolean))];
         if (notes.length) tags.push(`<span class="tag note">${esc(notes.join(' · '))}</span>`);
-        return `<button type="button" class="unit ${on ? 'on' : ''} ${cl.length ? 'clash' : ''}" data-act="pick" data-k="${esc(co.key)}" data-c="${c.id}" data-u="${esc(u.key)}" aria-pressed="${on}">
+        return `<button type="button" class="unit ${on ? 'on' : ''} ${cl.length ? 'clash' : ''}" data-act="pick" data-k="${esc(co.key)}" data-c="${c.id}" data-u="${esc(u.key)}" aria-pressed="${on}" aria-label="${on ? 'Bỏ chọn' : 'Chọn'} lớp ${esc(u.key.replace('+', ' và '))}${cl.length ? ', bị trùng lịch' : ''}">
           <span class="tick" aria-hidden="true"></span>
           <span class="id">${esc(u.key.replace('+', ' + '))}</span>
           <span class="ss">${u.slots.length ? u.slots.map(x => `<div>${esc(slotText(x))}</div>`).join('') : '<div>Chưa có lịch</div>'}</span>
           <span class="tags">${tags.join('')}</span>
         </button>`;
       }).join('');
-      const hiddenNote = otherCohort ? ` <small>(ẩn ${otherCohort} lớp ${s.cohort ? 'khóa khác' : ''}${s.cohort && s.hideRetake ? ' / ' : ''}${s.hideRetake ? 'học lại' : ''})</small>` : '';
+      const hidden: string[] = [];
+      if (otherCohort) hidden.push(`${otherCohort} lớp ${s.cohort ? 'khóa khác' : ''}${s.cohort && s.hideRetake ? ' / ' : ''}${s.hideRetake ? 'học lại' : ''}`);
+      if (filtered) hidden.push(`${filtered} lớp theo bộ lọc`);
+      const hiddenNote = hidden.length ? ` <small>(ẩn ${hidden.join(', ')})</small>` : '';
       return `<div class="comp"><h4>${esc(c.label)} · ${c.units.length} phương án${hiddenNote}${sel[c.id] ? ` · <a href="#" data-act="unpick" data-k="${esc(co.key)}" data-c="${c.id}">bỏ chọn</a>` : ''}</h4>
         <div class="units">${rows || '<div class="empty">Không còn lớp nào sau khi lọc.</div>'}</div></div>`;
     }).join('')}
@@ -158,14 +194,31 @@ export function addCodes(codes: string[]): void {
   ctx.renderAll();
 }
 
+/** Tách các mã học phần từ ô nhập (nhiều mã cách nhau bởi khoảng trắng, dấu phẩy…) */
+export const codesIn = (text: string) => text.toUpperCase().split(/[\s,;—]+/).filter(x => CODE_RE.test(x));
+
+/** Thu gọn mọi môn (phím Esc) */
+export function collapseAll(): void {
+  ctx.state.open = {};
+  ctx.preview = null;
+  ctx.renderAll();
+}
+
+/** Giữ nguyên vị trí cuộn khi vẽ lại */
+function rerender(): void {
+  const y = window.scrollY;
+  ctx.renderAll();
+  window.scrollTo(0, y);
+}
+
 export function initCourses(): void {
   const s = ctx.state;
   $('addForm').addEventListener('submit', e => {
     e.preventDefault();
     const input = $<HTMLInputElement>('codeInput');
     if (!ctx.data) return say('Hãy mở file TKB trước.');
-    const codes = input.value.toUpperCase().split(/[\s,;—-]+/).filter(x => CODE_RE.test(x));
-    if (!codes.length) return say('Nhập mã học phần, ví dụ IT3100.');
+    const codes = codesIn(input.value);
+    if (!codes.length) return say('Nhập mã học phần (vd IT3100) hoặc gõ tên môn rồi chọn trong gợi ý.');
     addCodes(codes);
     input.value = '';
   });
@@ -175,6 +228,10 @@ export function initCourses(): void {
     addCourse(b.dataset.add!);
     b.remove();
     ctx.renderAll();
+  });
+  $('recent').addEventListener('click', e => {
+    const b = (e.target as Element).closest<HTMLElement>('[data-recent]');
+    if (b) addCodes([b.dataset.recent!]);
   });
   $<HTMLSelectElement>('cohortSel').addEventListener('change', e => {
     s.cohort = (e.target as HTMLSelectElement).value;
@@ -186,42 +243,69 @@ export function initCourses(): void {
   });
   $<HTMLSelectElement>('progSel').addEventListener('change', e => {
     s.prog = (e.target as HTMLSelectElement).value;
-    renderList();
     save();
   });
 
   const cl = $('courseList');
+  let suppressClick = false; // sau khi chạm giữ để xem trước thì không chọn lớp
   cl.addEventListener('click', e => {
+    const day = (e.target as Element).closest<HTMLElement>('[data-day]');
+    if (day) {
+      const d = +day.dataset.day!;
+      s.days = s.days.includes(d) ? s.days.filter(x => x !== d) : [...s.days, d].sort();
+      return rerender();
+    }
     const b = (e.target as Element).closest<HTMLElement>('[data-act]');
     if (!b) return;
-    const key = b.dataset.k!, act = b.dataset.act;
+    if (suppressClick) { suppressClick = false; e.preventDefault(); return; }
+    const key = b.dataset.k!, act = b.dataset.act, cid = b.dataset.c as ComponentId;
     if (act === 'toggle') s.open[key] = !s.open[key];
-    if (act === 'del') { s.courses = s.courses.filter(k => k !== key); delete s.sel[key]; delete s.open[key]; }
+    if (act === 'del') { s.courses = s.courses.filter(k => k !== key); delete s.sel[key]; delete s.open[key]; delete s.locks[key]; }
     if (act === 'pick') {
       const sel = s.sel[key] || (s.sel[key] = {});
-      const c = b.dataset.c as 'main' | 'tn';
-      if (sel[c] === b.dataset.u) delete sel[c]; else sel[c] = b.dataset.u;
+      if (sel[cid] === b.dataset.u) { delete sel[cid]; delete s.locks[key]?.[cid]; } else sel[cid] = b.dataset.u;
       ctx.preview = null;
     }
-    if (act === 'unpick') { e.preventDefault(); delete s.sel[key]?.[b.dataset.c as 'main' | 'tn']; }
-    const y = window.scrollY;
-    ctx.renderAll();
-    window.scrollTo(0, y);
+    if (act === 'unpick') { e.preventDefault(); delete s.sel[key]?.[cid]; delete s.locks[key]?.[cid]; }
+    if (act === 'lock') {
+      const l = s.locks[key] || (s.locks[key] = {});
+      if (l[cid]) delete l[cid]; else l[cid] = true;
+    }
+    rerender();
   });
   cl.addEventListener('change', e => {
-    const t = e.target as HTMLInputElement;
-    const f = t.dataset.f as 'hideClash' | 'hideFull' | undefined;
-    if (!f) return;
-    s[f] = t.checked;
-    ctx.renderAll();
+    const t = e.target as HTMLInputElement | HTMLSelectElement;
+    const f = t.dataset.f;
+    if (f === 'sortBy') s.sortBy = t.value as typeof s.sortBy;
+    else if (f === 'hideClash' || f === 'hideFull' || f === 'hideOff') s[f] = (t as HTMLInputElement).checked;
+    else return;
+    rerender();
   });
+
   // rê chuột lên một phương án -> xem trước trên lưới
-  cl.addEventListener('mouseover', e => {
-    const b = (e.target as Element).closest<HTMLElement>('.unit');
-    const p = b ? { k: b.dataset.k!, c: b.dataset.c!, u: b.dataset.u! } : null;
+  const previewOf = (el: Element | null) => {
+    const b = el?.closest<HTMLElement>('.unit');
+    return b ? { k: b.dataset.k!, c: b.dataset.c!, u: b.dataset.u! } : null;
+  };
+  const setPreview = (p: ReturnType<typeof previewOf>) => {
     if (JSON.stringify(p) === JSON.stringify(ctx.preview)) return;
     ctx.preview = p;
     ctx.renderGrid();
-  });
-  cl.addEventListener('mouseleave', () => { if (ctx.preview) { ctx.preview = null; ctx.renderGrid(); } });
+  };
+  cl.addEventListener('mouseover', e => setPreview(previewOf(e.target as Element)));
+  cl.addEventListener('mouseleave', () => setPreview(null));
+
+  // điện thoại: chạm giữ để xem trước, thả tay thì thôi
+  let timer = 0;
+  cl.addEventListener('touchstart', e => {
+    const p = previewOf(e.target as Element);
+    if (!p) return;
+    clearTimeout(timer);
+    timer = window.setTimeout(() => { suppressClick = true; setPreview(p); navigator.vibrate?.(15); }, 450);
+  }, { passive: true });
+  const cancel = () => { clearTimeout(timer); if (suppressClick) setPreview(null); };
+  cl.addEventListener('touchmove', () => clearTimeout(timer), { passive: true });
+  cl.addEventListener('touchend', cancel);
+  cl.addEventListener('touchcancel', cancel);
+  cl.addEventListener('contextmenu', e => { if (suppressClick) e.preventDefault(); });
 }
