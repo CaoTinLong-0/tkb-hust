@@ -42,6 +42,23 @@ test.describe('điện thoại', () => {
       const b = (await page.locator(sel).first().boundingBox())!;
       expect(b.height, sel).toBeGreaterThanOrEqual(44);
     }
+
+    // biểu mẫu giờ bận: mọi nút, ô nhập đủ lớn và không tràn ngang
+    await page.click('#drawerBtn');
+    await page.click('#optsBtn');
+    await page.click('[data-busy-day="3"]');
+    await page.click('#busyForm button[type=submit]');
+    await expect(page.locator('#busyList li')).toHaveCount(1);
+    const heights = await page.locator('#busyForm button, #busyForm input, #offDays button').evaluateAll(els => els.map(el => (el as HTMLElement).offsetHeight));
+    expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
+    // chữ trong nút không chạm viền
+    const room = await page.locator('#offDays button').evaluateAll(els => els.map(el => {
+      const r = document.createRange();
+      r.selectNodeContents(el);
+      return (el as HTMLElement).clientWidth - r.getBoundingClientRect().width;
+    }));
+    expect(Math.min(...room)).toBeGreaterThanOrEqual(4);
+    expect(await page.locator('#busyForm').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   });
 });
 
@@ -91,7 +108,7 @@ for (const [name, width, height] of [['máy tính', 1400, 860], ['điện thoạ
       })).toBe(true);
     }
     const last = (await page.locator('.foot p').last().boundingBox())!;
-    const limit = width < 900 ? (await side.boundingBox())!.y : height;
-    expect(last.y + last.height).toBeLessThanOrEqual(limit);
+    // ngăn kéo đóng có hiệu ứng trượt: chờ tới vị trí cuối
+    await expect.poll(async () => (width < 900 ? (await side.boundingBox())!.y : height)).toBeGreaterThanOrEqual(last.y + last.height);
   });
 }

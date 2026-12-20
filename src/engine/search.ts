@@ -1,7 +1,8 @@
 // Tự xếp nhiều phương án: tìm kiếm quay lui có giới hạn + nhánh cận, giữ K phương án điểm tốt nhất.
 // Không phụ thuộc DOM, chạy được trong Web Worker.
 import type { Unit } from '../data/model';
-import { halfOf, unitHitsOff, unitsClash } from './conflict';
+import { unitHitsOff, type OffRange } from './busy';
+import { halfOf, unitsClash } from './conflict';
 
 export interface SearchGroup { ref: string; label: string; units: Unit[] }
 export interface FixedPick { ref: string; label: string; u: Unit }
@@ -9,7 +10,7 @@ export interface Prefs { fewDays: boolean; fewGaps: boolean; avoidEarly: boolean
 export const DEFAULT_PREFS: Prefs = { fewDays: true, fewGaps: true, avoidEarly: true, avoidEvening: true };
 
 export interface SearchOptions {
-  off?: Set<string>;
+  off?: OffRange[]; // giờ bận
   skipFull?: boolean;
   prefs?: Prefs;
   keep?: number; // số phương án giữ lại
@@ -59,7 +60,7 @@ export const scoreOf = (st: Stats, p: Prefs = DEFAULT_PREFS): number =>
   (p.avoidEarly ? st.early * W.early : 0) + (p.avoidEvening ? st.evening * W.evening : 0) + st.full * W.full;
 
 export function searchSchedules(groups: SearchGroup[], fixed: FixedPick[], opts: SearchOptions = {}): SearchResult {
-  const { off = new Set<string>(), skipFull = false, prefs = DEFAULT_PREFS, keep = 20, limit = 2_000_000, onProgress, every = 50_000 } = opts;
+  const { off = [], skipFull = false, prefs = DEFAULT_PREFS, keep = 20, limit = 2_000_000, onProgress, every = 50_000 } = opts;
 
   // 1. lọc phương án của từng nhóm, ghi lại lý do bị loại
   const blocked: Blocked[] = [];

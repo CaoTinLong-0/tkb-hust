@@ -17,7 +17,7 @@ export function runSearch(input: SearchIn, onProgress: (steps: number, best: Sol
   }
   if (!worker) {
     const promise = import('./search').then(({ searchSchedules }) =>
-      searchSchedules(input.groups, input.fixed, { off: new Set(input.off), skipFull: input.skipFull, prefs: input.prefs, limit: Math.min(input.limit ?? 300_000, 300_000) }));
+      searchSchedules(input.groups, input.fixed, { off: input.off, skipFull: input.skipFull, prefs: input.prefs, limit: Math.min(input.limit ?? 300_000, 300_000) }));
     return { promise, stop: () => {} };
   }
   const w = worker;

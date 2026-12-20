@@ -1,7 +1,8 @@
-// Bảng lớp đã chọn, buổi muốn nghỉ, và các nút công cụ (tự xếp, bỏ chọn, sao chép, in).
+// Bảng lớp đã chọn và các nút công cụ (tự xếp, bỏ chọn, sao chép, in).
 import type { ComponentId } from '../data/model';
 import { closeAuto } from './auto';
-import { ctx, DAYS, off, picks, save, slotText } from './ctx';
+import { initBusy, renderBusy } from './busy';
+import { ctx, picks, save, slotText } from './ctx';
 import { $, esc } from './dom';
 import { say } from './msg';
 
@@ -13,23 +14,14 @@ export function renderPicked(): void {
   }</tbody></table>`;
 }
 
-export function renderOff(): void {
-  const o = off();
-  $('offDays').innerHTML = DAYS.map(d => `<div class="col"><b>${d === 8 ? 'CN' : 'T' + d}</b>${([['s', 'Sáng'], ['c', 'Chiều']] as const).map(([h, n]) => `<button type="button" class="${o.has(d + h) ? 'on' : ''}" data-off="${d + h}" aria-pressed="${o.has(d + h)}">Nghỉ ${n.toLowerCase()}</button>`).join('')}</div>`).join('');
+export function renderOpts(): void {
+  renderBusy();
   $<HTMLInputElement>('skipFull').checked = !!ctx.state.skipFull;
 }
 
 export function initTools(): void {
   const s = ctx.state;
-  $('offDays').addEventListener('click', e => {
-    const b = (e.target as Element).closest<HTMLElement>('[data-off]');
-    if (!b) return;
-    const o = off();
-    const k = b.dataset.off!;
-    if (o.has(k)) o.delete(k); else o.add(k);
-    s.off = [...o];
-    ctx.renderAll();
-  });
+  initBusy();
   $<HTMLInputElement>('skipFull').addEventListener('change', e => { s.skipFull = (e.target as HTMLInputElement).checked; save(); });
 
   // bỏ chọn tất cả, trừ các lớp đã khóa

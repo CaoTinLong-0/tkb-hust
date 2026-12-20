@@ -58,23 +58,23 @@ test('không xếp được: chỉ ra môn bị chặn và lớp chặn', async 
   await page.click('#addForm button[type=submit]');
   await page.click('button[data-act="toggle"][data-k="MI1114|CT CHUẨN"]');
   await page.click('[data-u="160010"]'); // T3, T5 06:45 -> trùng 160051 (T5 06:45)
-  await page.click('#opts summary');
+  await page.click('#optsBtn');
   await page.click('[data-off="8s"]');
   await page.click('[data-off="8c"]');
   await page.click('#autoBtn');
   const msg = page.locator('#msg');
   await expect(msg).toContainText('SSH1111 bị chặn');
   await expect(msg).toContainText('1 lớp trùng với MI1114 (160010)');
-  await expect(msg).toContainText('2 lớp vào buổi muốn nghỉ');
+  await expect(msg).toContainText('2 lớp vào giờ bận');
   await expect(msg).toContainText('1 lớp bị hủy'); // 160050
   await expect(page.locator('#autoBox')).toBeHidden();
 });
 
 test('tiêu chí ưu tiên được lưu', async ({ page }) => {
-  await page.click('#opts summary');
+  await page.click('#optsBtn');
   await page.uncheck('[data-pref="avoidEarly"]');
   await page.reload();
-  await page.click('#opts summary');
+  await page.click('#optsBtn');
   await expect(page.locator('[data-pref="avoidEarly"]')).not.toBeChecked();
   await expect(page.locator('[data-pref="fewDays"]')).toBeChecked();
 });

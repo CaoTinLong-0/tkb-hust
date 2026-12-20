@@ -79,7 +79,7 @@ test('gợi ý theo tên không dấu, phím /, gần đây', async ({ page }) =
   await expect(page.locator('.course')).toHaveCount(2);
 });
 
-test('sắp xếp, lọc theo thứ, tránh buổi nghỉ', async ({ page }) => {
+test('sắp xếp, lọc theo thứ, tránh giờ bận', async ({ page }) => {
   await page.fill('#codeInput', 'SSH1111');
   await page.click('#addForm button[type=submit]');
   await open(page, 'SSH1111');
@@ -95,8 +95,8 @@ test('sắp xếp, lọc theo thứ, tránh buổi nghỉ', async ({ page }) => 
   await expect(page.locator('.comp h4')).toContainText('ẩn 2 lớp theo bộ lọc');
   await page.click('.days [data-day="8"]');
 
-  // nghỉ sáng CN -> "Tránh buổi nghỉ" ẩn 160040
-  await page.click('#opts summary');
+  // nghỉ sáng CN -> "Tránh giờ bận" ẩn 160040
+  await page.click('#optsBtn');
   await page.click('[data-off="8s"]');
   await page.check('input[data-f="hideOff"]');
   await expect(ids).not.toContainText(['160040']);

@@ -2,7 +2,7 @@
 import { fmt, type Component, type ComponentId, type Course, type UnitSlot, type Unit } from '../data/model';
 import { slotsClash } from '../engine/conflict';
 import { assignLanes } from '../engine/lanes';
-import { colorOf, comp, course, ctx, DAYS, picks, save, slotText, splitPick, unitOf } from './ctx';
+import { colorOf, comp, course, ctx, DAYS, off, picks, save, slotText, splitPick, unitOf } from './ctx';
 import { $, esc } from './dom';
 
 interface Block { s: UnitSlot; co: Course; c: Component; u: Unit; ghost: boolean; clash?: boolean; lane?: number; lanes?: number }
@@ -57,13 +57,19 @@ export function renderGrid(): void {
   const y = (m: number) => (m - top) * ppm;
   $('grid').style.setProperty('--hour', hp + 'px');
 
+  const offs = off();
   let html = '<div class="gh"></div>' + DAYS.map(d => `<div class="gh">${d === 8 ? 'CN' : 'T' + d}</div>`).join('');
   let ticks = '';
   for (let m = Math.ceil((top + 10) / 60) * 60; m <= bot; m += 60) ticks += `<span style="top:${y(m)}px">${m / 60}h</span>`;
   html += `<div class="gt" style="height:${H}px">${ticks}</div>`;
   for (const d of DAYS) {
     const day = assignLanes(blocks.filter(b => b.s.day === d), b => [b.s.start, b.s.end]);
-    html += `<div class="gd" style="height:${H}px;background-position:0 ${y(Math.ceil(top / 60) * 60) % hp}px;--noon:${y(720)}px">` + day.map(b => {
+    // giờ bận: tô xám, cắt theo khung giờ của lưới
+    const bands = offs.filter(o => o.day === d && o.end > top && o.start < bot).map(o => {
+      const a = y(Math.max(o.start, top)), b = y(Math.min(o.end, bot));
+      return `<div class="busy-band" aria-hidden="true" style="top:${a}px;height:${b - a}px">Bận</div>`;
+    }).join('');
+    html += `<div class="gd" style="height:${H}px;background-position:0 ${y(Math.ceil(top / 60) * 60) % hp}px;--noon:${y(720)}px">` + bands + day.map(b => {
       const w = 100 / b.lanes!;
       const short = (b.s.end - b.s.start) * ppm < 58;
       const label = `${b.co.hp} ${b.co.name}, lớp ${b.s.classId}${b.s.type ? ' ' + b.s.type : ''}, ${slotText(b.s)}${b.clash ? ', bị trùng lịch' : ''}${b.ghost ? ', đang xem trước' : ''}`;
@@ -98,6 +104,7 @@ export function initGrid(): void {
   // vẽ lại khi đổi kích thước cửa sổ / mở tùy chọn
   let raf = 0;
   const again = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(renderGrid); };
-  new ResizeObserver(again).observe($('panel'));
-  $('opts').addEventListener('toggle', again);
+  const ro = new ResizeObserver(again);
+  ro.observe($('panel'));
+  ro.observe($('opts'));
 }
