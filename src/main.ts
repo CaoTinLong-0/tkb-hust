@@ -3,6 +3,7 @@ import { ctx, fixAllSelections, save } from './ui/ctx';
 import { collapseAll, initCourses, renderCohorts, renderCourses, renderProg, renderRecent, renderSum } from './ui/courses';
 import { closeSuggest, initSuggest } from './ui/suggest';
 import { initAuto } from './ui/auto';
+import { initDrawer, renderDrawer, setDrawer } from './ui/drawer';
 import { initPlans, renderPlans } from './ui/plans';
 import { applyShare, initShare } from './ui/share';
 import { initFile } from './ui/file';
@@ -15,6 +16,7 @@ ctx.renderGrid = renderGrid;
 ctx.renderAll = () => {
   renderPlans();
   renderSum();
+  renderDrawer();
   renderRecent();
   renderCourses();
   renderGrid();
@@ -24,6 +26,7 @@ ctx.renderAll = () => {
 };
 
 initTheme();
+initDrawer();
 initCourses();
 initSuggest();
 initOcr();
@@ -55,9 +58,11 @@ document.addEventListener('keydown', e => {
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable;
   if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
     e.preventDefault();
+    setDrawer(true);
     document.getElementById('codeInput')?.focus();
   } else if (e.key === 'Escape') {
     closeSuggest();
+    setDrawer(false);
     if (typing) (t as HTMLInputElement).blur();
     collapseAll();
   }

@@ -63,7 +63,8 @@ Thêm một bước thủ công: người dùng thử với file thật `TKB2026
 
 - Học phần xác định bởi `Mã_HP + Mã_QL` (cùng mã có thể mở ở CT CHUẨN, ELITECH, SIE).
 - Ghép lớp kèm: lớp có `Mã_lớp_kèm` khác chính nó và trỏ tới lớp tồn tại trong cùng học phần là lớp con.
-  Một **phương án** = lớp cha + 1 lớp con (nếu có con), hoặc 1 lớp đứng riêng.
+  Lớp con là lớp bài tập thì thành thành phần "Lớp bài tập" riêng (xem cập nhật bên dưới); lớp TN kèm TN thì ghép
+  thành một phương án.
 - Lớp thí nghiệm (`Loại_lớp` = TN) đứng riêng là một **thành phần** chọn riêng. Môn chỉ có lớp TN thì coi là lớp chính.
 - Nhận biết lớp dành cho sinh viên năm nhất / theo khóa (Ghi_chú chứa `K69`, `K70`…, "toàn trường", "học lại")
   và cho phép lọc như trang gốc.

@@ -66,7 +66,8 @@ export function renderGrid(): void {
     html += `<div class="gd" style="height:${H}px;background-position:0 ${y(Math.ceil(top / 60) * 60) % hp}px;--noon:${y(720)}px">` + day.map(b => {
       const w = 100 / b.lanes!;
       const short = (b.s.end - b.s.start) * ppm < 58;
-      return `<div class="blk ${b.ghost ? 'ghost' : ''} ${b.clash ? 'clash' : ''} ${short ? 'short' : ''}" data-k="${esc(b.co.key)}" title="${esc(b.co.hp + ' ' + b.co.name + '\n' + b.s.classId + ' ' + (b.s.type || '') + '\n' + slotText(b.s))}"
+      const label = `${b.co.hp} ${b.co.name}, lớp ${b.s.classId}${b.s.type ? ' ' + b.s.type : ''}, ${slotText(b.s)}${b.clash ? ', bị trùng lịch' : ''}${b.ghost ? ', đang xem trước' : ''}`;
+      return `<div class="blk ${b.ghost ? 'ghost' : ''} ${b.clash ? 'clash' : ''} ${short ? 'short' : ''}" data-k="${esc(b.co.key)}" ${b.ghost ? '' : 'role="button" tabindex="0"'} aria-label="${esc(label)}" title="${esc(b.co.hp + ' ' + b.co.name + '\n' + b.s.classId + ' ' + (b.s.type || '') + '\n' + slotText(b.s))}"
         style="top:${y(b.s.start)}px;height:${(b.s.end - b.s.start) * ppm}px;left:calc(${b.lane! * w}% + 2px);width:calc(${w}% - 4px);--c:${colorOf(b.co.key)}">
         <b>${esc(b.co.hp)}</b><span>${esc(b.s.classId)}${b.s.type ? ' · ' + esc(b.s.type) : ''}</span><span>${fmt(b.s.start)}–${fmt(b.s.end)}</span><span>${esc(b.s.room)}</span>${b.s.weeksText ? `<span>T.${esc(b.s.weeksText)}</span>` : ''}</div>`;
     }).join('') + '</div>';
@@ -80,13 +81,19 @@ export function initGrid(): void {
     renderGrid();
     save();
   });
-  // bấm vào một buổi trên lưới -> mở môn đó ở cột trái
-  $('grid').addEventListener('click', e => {
-    const b = (e.target as Element).closest<HTMLElement>('.blk');
-    if (!b) return;
+  // bấm (hoặc Enter) vào một buổi trên lưới -> mở môn đó ở cột trái (điện thoại: mở ngăn kéo)
+  const openCourse = (b: HTMLElement | null) => {
+    if (!b || b.classList.contains('ghost')) return;
     ctx.state.open[b.dataset.k!] = true;
     ctx.renderAll();
+    ctx.openDrawer();
     document.getElementById('c-' + b.dataset.k)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  $('grid').addEventListener('click', e => openCourse((e.target as Element).closest<HTMLElement>('.blk')));
+  $('grid').addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const b = (e.target as Element).closest<HTMLElement>('.blk');
+    if (b) { e.preventDefault(); openCourse(b); }
   });
   // vẽ lại khi đổi kích thước cửa sổ / mở tùy chọn
   let raf = 0;

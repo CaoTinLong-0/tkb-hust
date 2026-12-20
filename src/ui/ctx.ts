@@ -19,6 +19,7 @@ export const ctx = {
   trial: null as Record<string, string> | null, // phương án tự xếp đang xem: "hp|prog#main" -> khóa phương án
   renderAll: () => {},
   renderGrid: () => {},
+  openDrawer: () => {},
 };
 
 /** Một lựa chọn của tự xếp ("hp|prog#main+bt" -> "LT+BT") tách thành từng thành phần */

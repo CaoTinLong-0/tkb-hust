@@ -161,7 +161,8 @@ function renderPickers(co: Course, list: Pick[], offS: Set<string>): string {
         if (hitsOff) tags.push('<span class="tag">vào buổi muốn nghỉ</span>');
         if (cl.length) tags.push(`<span class="tag red">Trùng ${esc(clashText(cl))}</span>`);
         else for (const w of warningsWith(co, c.id, u, list)) tags.push(`<span class="tag warn" title="Hai buổi chỉ cách ${w.gap} phút">Sát giờ ${esc(w.item.co.hp)}: ${esc(w.from)} → ${esc(w.to)}</span>`);
-        const notes = [...new Set(u.classes.map(x => x.note).filter(Boolean))];
+        // ghi chú chỉ là tên khóa (vd "K70") đã hiện thành nhãn khóa ở trên
+        const notes = [...new Set(u.classes.map(x => x.note).filter(n => n && !u.cohorts.includes(n.trim().toUpperCase().replace(/\s+/g, ''))))];
         if (notes.length) tags.push(`<span class="tag note">${esc(notes.join(' · '))}</span>`);
         return `<button type="button" class="unit ${on ? 'on' : ''} ${cl.length ? 'clash' : ''}" data-act="pick" data-k="${esc(co.key)}" data-c="${c.id}" data-u="${esc(u.key)}" aria-pressed="${on}" aria-label="${on ? 'Bỏ chọn' : 'Chọn'} lớp ${esc(u.key.replace('+', ' và '))}${cl.length ? ', bị trùng lịch' : ''}">
           <span class="tick" aria-hidden="true"></span>
