@@ -7,10 +7,12 @@ import { say } from './msg';
 
 const CODE_RE = /^[A-Z]{2,4}\d{3,5}[A-Z]?$/;
 
+/** Thêm môn vào danh sách; môn mới mặc định thu gọn (bấm "Chọn lớp" để mở). */
 function addCourse(key: string) {
   const s = ctx.state;
-  if (!s.courses.includes(key)) s.courses.push(key);
-  s.open[key] = true;
+  if (s.courses.includes(key)) return;
+  s.courses.push(key);
+  delete s.open[key];
 }
 
 export function renderProg(): void {

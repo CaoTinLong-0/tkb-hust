@@ -2,6 +2,12 @@
 import { expect, test } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 
+/** Mở danh sách lớp của các môn (môn mới thêm mặc định thu gọn). */
+async function openAll(page: import('@playwright/test').Page) {
+  const closed = page.locator('button[data-act="toggle"][aria-expanded="false"]');
+  while (await closed.count()) await closed.first().click();
+}
+
 const fixture = (f: string) => fileURLToPath(new URL('../test/fixtures/out/' + f, import.meta.url));
 
 for (const f of ['standard.xlsx', 'standard.xls', 'standard.csv']) {
@@ -14,6 +20,7 @@ for (const f of ['standard.xlsx', 'standard.xls', 'standard.csv']) {
     await page.click('#addForm button[type=submit]');
     // tên học phần tiếng Việt không bị lỗi font, lớp Chủ nhật hiện trên lưới
     await expect(page.locator('.course .nm')).toHaveText('Triết học Mác - Lênin');
+    await openAll(page);
     await page.click('[data-u="160040"]');
     await expect(page.locator('.gd').last().locator('.blk')).toHaveCount(1);
   });
@@ -31,6 +38,7 @@ test('file lộn xộn: báo sheet bị bỏ qua và cột phải đoán', async
   // lớp buổi tối tính từ tiết hiện đúng giờ trên lưới
   await page.fill('#codeInput', 'IT4100');
   await page.click('#addForm button[type=submit]');
+  await openAll(page);
   await page.click('[data-u="180011"]');
   await expect(page.locator('.blk')).toContainText('17:45–20:10');
 });

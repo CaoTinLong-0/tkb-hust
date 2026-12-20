@@ -1,6 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 
+/** Mở danh sách lớp của các môn (môn mới thêm mặc định thu gọn). */
+async function openAll(page: import('@playwright/test').Page) {
+  const closed = page.locator('button[data-act="toggle"][aria-expanded="false"]');
+  while (await closed.count()) await closed.first().click();
+}
+
 const fixture = (f: string) => fileURLToPath(new URL('../test/fixtures/out/' + f, import.meta.url));
 
 test('mở file, thêm môn, chọn lớp, xem trước, nhớ sau khi tải lại', async ({ page }) => {
@@ -12,6 +18,11 @@ test('mở file, thêm môn, chọn lớp, xem trước, nhớ sau khi tải l�
   await page.fill('#codeInput', 'IT3100 MI1114');
   await page.click('#addForm button[type=submit]');
   await expect(page.locator('.course')).toHaveCount(2);
+  // môn mới thêm mặc định thu gọn
+  await expect(page.locator('.pickers')).toHaveCount(0);
+  await expect(page.locator('button[data-act="toggle"][aria-expanded="false"]')).toHaveCount(2);
+  await openAll(page);
+  await expect(page.locator('.pickers')).toHaveCount(2);
 
   // chọn IT3100: LT 160001 + BT 160002 (T2 sáng, T4 sáng)
   await page.click('[data-u="160001+160002"]');
@@ -44,6 +55,7 @@ test('lịch luôn hiển thị khi cuộn danh sách lớp', async ({ page }) =
   await page.fill('#codeInput', 'IT3100 MI1114 PH1110 SSH1111 EM1010 IT3930');
   await page.click('#addForm button[type=submit]');
   await expect(page.locator('.course')).toHaveCount(6);
+  await openAll(page);
   const before = await page.locator('#gridWrap').boundingBox();
   await page.mouse.wheel(0, 1500);
   await page.waitForTimeout(200);
