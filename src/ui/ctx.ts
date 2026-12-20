@@ -31,8 +31,18 @@ export function splitPick(ref: string, key: string): { k: string; cid: Component
   return bt ? [{ k, cid: 'main', u: lt }, { k, cid: 'bt', u: bt }] : [{ k, cid: 'main', u: lt }];
 }
 
-/** Các lớp của phương án tự xếp đang xem (chưa áp dụng) */
-export const trialPicks = () => Object.entries(ctx.trial ?? {}).flatMap(([ref, key]) => splitPick(ref, key));
+/** Các lớp chưa áp dụng của một phương án tự xếp (mặc định: phương án đang xem).
+ *  Phần nào người dùng đã tự chọn lớp thì theo lớp đó, các phần còn lại giữ nguyên. */
+export function trialPicks(pick = ctx.trial): { k: string; cid: ComponentId; u: string }[] {
+  return Object.entries(pick ?? {}).flatMap(([ref, key]) => splitPick(ref, key)).filter(({ k, cid, u }) => {
+    const co = course(k), sel = ctx.state.sel[k] ?? {};
+    if (!co || !ctx.state.courses.includes(k)) return false;
+    const has = (id: ComponentId) => !!sel[id] && !!unitOf(co, id, sel[id]!);
+    if (has(cid)) return false;
+    // lớp bài tập chỉ giữ khi còn đi kèm lớp lý thuyết đã chọn
+    return !(cid === 'bt' && has('main') && unitOf(co, cid, u)?.parent !== sel.main);
+  });
+}
 
 /** Sửa mọi lựa chọn (cả các phương án khác) cho khớp file vừa mở, vd dạng cũ "LT+BT" */
 export function fixAllSelections(): void {

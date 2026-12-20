@@ -44,6 +44,7 @@ export function renderGrid(): void {
     }
   }
   for (const { k, cid, u: key } of trialPicks()) {
+    if (preview && preview.k === k && preview.c === cid) continue; // đang xem trước lớp khác của phần này
     const co = course(k), u = co && unitOf(co, cid, key);
     if (co && u) for (const s of u.slots) if (inWeek(s)) blocks.push({ s, co, c: comp(co, cid)!, u, ghost: true, trial: true });
   }

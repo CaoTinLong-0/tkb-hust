@@ -1,14 +1,16 @@
 // Tự xếp: chạy tìm kiếm trong worker, duyệt các phương án (Trước / Sau), Áp dụng hoặc Hủy.
 import { btFor, makeUnit, requiredComponents, unitAllowed, type ComponentId, type Unit } from '../data/model';
 import { runSearch, type SearchJob } from '../engine/run-search';
-import type { Blocked, FixedPick, Prefs, SearchGroup, Solution } from '../engine/search';
-import { course, ctx, off, picks, save, splitPick } from './ctx';
+import { unitsClash } from '../engine/conflict';
+import { scheduleStats, type Blocked, type FixedPick, type Prefs, type SearchGroup, type Solution } from '../engine/search';
+import { course, ctx, off, picks, save, trialPicks, unitOf } from './ctx';
 import { $, esc } from './dom';
 import { say } from './msg';
 
 let job: SearchJob | null = null;
 const label = (hp: string, cid: ComponentId) => hp + (cid === 'tn' ? ' (TN)' : cid === 'bt' ? ' (BT)' : '');
-let sols: Solution[] = [];
+let all: Solution[] = []; // mọi phương án tìm được
+let sols: Solution[] = []; // các phương án còn hợp với lớp người dùng tự chọn thêm
 let at = 0;
 
 const box = () => $('autoBox');
@@ -18,15 +20,22 @@ const btns = (running: boolean) => {
   for (const id of ['autoPrev', 'autoNext', 'autoApply']) $(id).hidden = running;
 };
 
-function show(): void {
+/** Các lớp chưa áp dụng của một phương án */
+const unitsOf = (s: Solution) => trialPicks(s.pick).map(t => unitOf(course(t.k)!, t.cid, t.u)).filter(u => !!u);
+
+/** Ghi thông tin phương án đang xem lên khung duyệt (chưa vẽ lại lịch) */
+function describe(): void {
   const s = sols[at];
   if (!s) return;
   ctx.trial = s.pick;
   box().hidden = false;
   btns(false);
   $('autoTitle').textContent = `Phương án ${at + 1}/${sols.length}`;
-  const st = s.stats;
+  const mine = unitsOf(s), chosen = picks().map(p => p.u);
+  const st = scheduleStats([...chosen, ...mine]);
+  const bad = mine.filter(u => chosen.some(v => unitsClash(u, v))).length;
   $('autoStats').textContent = [
+    bad ? `${bad} lớp trùng với lớp bạn chọn` : '',
     `${st.days} ngày lên trường`,
     st.gapMin ? `trống ${fmtH(st.gapMin)} giờ` : 'không giờ trống',
     st.early ? `${st.early} buổi tiết 1` : '',
@@ -35,14 +44,37 @@ function show(): void {
   ].filter(Boolean).join(' · ');
   $<HTMLButtonElement>('autoPrev').disabled = at === 0;
   $<HTMLButtonElement>('autoNext').disabled = at === sols.length - 1;
+}
+
+function show(): void {
+  describe();
   ctx.renderAll();
 }
 
-/** Đóng khung duyệt phương án (gọi cả khi người dùng tự chọn lớp khác) */
+/** Người dùng tự chọn / bỏ một lớp khi đang xem phương án: giữ phương án, chỉ thay phần vừa chọn.
+ *  Phương án khác thì bỏ bớt cái trùng với lớp vừa chọn và cái giống hệt nhau. Nơi gọi tự vẽ lại. */
+export function syncAuto(): void {
+  const cur = sols[at];
+  if (job || !cur || !trialPicks().length) return closeAuto();
+  const chosen = picks().map(p => p.u);
+  const id = (s: Solution) => JSON.stringify(trialPicks(s.pick));
+  const seen = new Set([id(cur)]);
+  sols = all.filter(s => {
+    if (s === cur) return true;
+    const k = id(s);
+    if (seen.has(k) || unitsOf(s).some(u => chosen.some(v => unitsClash(u, v)))) return false;
+    seen.add(k);
+    return true;
+  });
+  at = sols.indexOf(cur);
+  describe();
+}
+
+/** Đóng khung duyệt phương án */
 export function closeAuto(): void {
   job?.stop();
   job = null;
-  sols = [];
+  all = sols = [];
   if (!ctx.trial && box().hidden) return;
   ctx.trial = null;
   box().hidden = true;
@@ -110,7 +142,7 @@ function start(): void {
   job.promise.then(r => {
     if (job !== mine) return; // đã bị hủy / chạy lại
     job = null;
-    sols = r.solutions;
+    all = sols = r.solutions;
     at = 0;
     if (sols.length) {
       show();
@@ -131,8 +163,13 @@ function start(): void {
 function apply(): void {
   const s = sols[at];
   if (!s) return;
-  for (const { k, cid, u } of Object.entries(s.pick).flatMap(([ref, key]) => splitPick(ref, key))) (ctx.state.sel[k] ||= {})[cid] = u;
-  const n = Object.keys(s.pick).length;
+  const list = trialPicks(s.pick), n = list.length;
+  for (const { k, cid, u } of list) {
+    const sel = (ctx.state.sel[k] ||= {});
+    sel[cid] = u;
+    const lt = cid === 'bt' && unitOf(course(k)!, cid, u)?.parent;
+    if (lt) sel.main = lt; // lớp bài tập luôn đi cùng lớp lý thuyết của nó
+  }
   closeAuto();
   say(`Đã áp dụng phương án: xếp ${n} lớp.`);
   ctx.renderAll();

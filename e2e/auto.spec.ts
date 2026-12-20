@@ -105,3 +105,51 @@ test('đang xem phương án: bấm khối trên lịch mở đúng môn, chỉ 
   await expect(page.locator('.unit.trying')).toHaveCount(0);
   await expect(page.locator(`.unit[data-u="${now}"]`)).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('đang xem phương án mà tự chọn một lớp: các lớp còn lại vẫn giữ, áp dụng tiếp được', async ({ page }) => {
+  const ghosts = () => page.locator('.blk.ghost').evaluateAll(bs => [...new Set(bs.map(b => (b as HTMLElement).dataset.unit!))].sort());
+  const title = page.locator('#autoTitle');
+  await page.fill('#codeInput', 'IT3100 MI1114 SSH1111');
+  await page.click('#addForm button[type=submit]');
+  await page.click('#autoBtn');
+  await expect(title).toContainText('Phương án 1/');
+  const before = await ghosts();
+  const mi = (await page.locator('.blk.ghost', { hasText: 'MI1114' }).first().getAttribute('data-unit'))!;
+  await page.click('button[data-act="toggle"][data-k="MI1114|CT CHUẨN"]');
+  // chọn đúng lớp của phương án -> chỉ lớp đó thành đã chọn
+  await page.click(`.unit[data-u="${mi}"]`);
+  await page.mouse.move(5, 5);
+  await expect(title).toContainText('Phương án 1/');
+  await expect(page.locator(`.blk:not(.ghost)[data-unit="${mi}"]`).first()).toBeVisible();
+  expect(await ghosts()).toEqual(before.filter(u => u !== mi));
+  // bỏ chọn -> lớp của phương án hiện lại như cũ
+  await page.click(`.unit[data-u="${mi}"]`);
+  await page.mouse.move(5, 5);
+  expect(await ghosts()).toEqual(before);
+  // chọn lớp khác của môn đó -> thay phần MI1114, các môn kia giữ nguyên
+  const other = page.locator(`.unit[data-k="MI1114|CT CHUẨN"]:not([data-u="${mi}"])`).first();
+  const id = (await other.getAttribute('data-u'))!;
+  await other.click();
+  await page.mouse.move(5, 5);
+  const rest = before.filter(u => u !== mi);
+  expect(await ghosts()).toEqual(rest);
+  await page.click('#autoApply');
+  await expect(page.locator('#autoBox')).toBeHidden();
+  await expect(page.locator('.blk.ghost')).toHaveCount(0);
+  for (const u of [id, ...rest]) await expect(page.locator(`.blk[data-unit="${u}"]`).first()).toBeVisible();
+  await expect(page.locator('.state.warn', { hasText: 'chưa chọn' })).toHaveCount(0);
+});
+
+test('đang xem phương án: xóa môn thì môn khác vẫn giữ; tự chọn đủ lớp thì khung tự đóng', async ({ page }) => {
+  await page.fill('#codeInput', 'MI1114 SSH1111');
+  await page.click('#addForm button[type=submit]');
+  await page.click('#autoBtn');
+  await expect(page.locator('#autoTitle')).toContainText('Phương án 1/');
+  await page.click('button[data-act="del"][data-k="SSH1111|CT CHUẨN"]');
+  await expect(page.locator('.blk.ghost', { hasText: 'SSH1111' })).toHaveCount(0);
+  await expect(page.locator('.blk.ghost', { hasText: 'MI1114' }).first()).toBeVisible();
+  await page.click('button[data-act="toggle"][data-k="MI1114|CT CHUẨN"]');
+  await page.click('.unit.trying');
+  await expect(page.locator('#autoBox')).toBeHidden();
+  await expect(page.locator('.blk:not(.ghost)', { hasText: 'MI1114' }).first()).toBeVisible();
+});

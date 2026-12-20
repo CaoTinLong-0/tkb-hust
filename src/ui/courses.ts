@@ -6,7 +6,7 @@ import { sortUnits, unitInDays, vacancy } from '../engine/pick';
 import { clashesWith, clashText, colorOf, course, ctx, DAYS, off, picks, save, shortSlot, slotText, trialPicks, unitOf, warningsWith, type Pick } from './ctx';
 import { $, esc } from './dom';
 import { say } from './msg';
-import { closeAuto } from './auto';
+import { syncAuto } from './auto';
 
 const CODE_RE = /^[A-Z]{2,4}\d{3,5}[A-Z]?$/;
 const RECENT_MAX = 12;
@@ -288,7 +288,6 @@ export function initCourses(): void {
     const key = b.dataset.k!, act = b.dataset.act, cid = b.dataset.c as ComponentId;
     if (act === 'toggle') s.open[key] = !s.open[key];
     if (act === 'del') { s.courses = s.courses.filter(k => k !== key); delete s.sel[key]; delete s.open[key]; delete s.locks[key]; }
-    if (act === 'pick' || act === 'unpick' || act === 'del') closeAuto();
     if (act === 'pick') {
       const sel = s.sel[key] || (s.sel[key] = {});
       const co = course(key);
@@ -312,6 +311,7 @@ export function initCourses(): void {
       const l = s.locks[key] || (s.locks[key] = {});
       if (l[cid]) delete l[cid]; else l[cid] = true;
     }
+    if (act === 'pick' || act === 'unpick' || act === 'del') syncAuto();
     rerender();
   });
   cl.addEventListener('change', e => {
