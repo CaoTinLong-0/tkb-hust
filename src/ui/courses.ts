@@ -1,5 +1,5 @@
 // Cột trái: chương trình, thêm môn, danh sách môn và các phương án lớp.
-import type { Course } from '../data/model';
+import { unitAllowed, type Course } from '../data/model';
 import { unitHitsOff } from '../engine/conflict';
 import { clashesWith, colorOf, course, ctx, off, picks, save, slotText, unitOf, type Pick } from './ctx';
 import { $, esc } from './dom';
@@ -20,6 +20,18 @@ export function renderProg(): void {
   const progs = data ? [...new Set([...data.courses.values()].map(c => c.prog))].sort() : [];
   $('progSel').innerHTML = '<option value="">Tất cả</option>' +
     progs.map(p => `<option ${p === ctx.state.prog ? 'selected' : ''}>${esc(p)}</option>`).join('');
+}
+
+/** Danh sách khóa xuất hiện trong ghi chú của file (mới nhất trước) */
+export function renderCohorts(): void {
+  const data = ctx.data;
+  const all = new Set<string>();
+  if (data) for (const co of data.courses.values()) for (const c of co.components) for (const u of c.units) u.cohorts.forEach(k => all.add(k));
+  const s = ctx.state;
+  if (s.cohort && !all.has(s.cohort)) all.add(s.cohort);
+  $('cohortSel').innerHTML = '<option value="">Không lọc</option>' +
+    [...all].sort().reverse().map(k => `<option ${k === s.cohort ? 'selected' : ''}>${esc(k)}</option>`).join('');
+  $<HTMLInputElement>('hideRetake').checked = s.hideRetake;
 }
 
 /** Gợi ý mã học phần */
@@ -87,14 +99,19 @@ function renderPickers(co: Course, list: Pick[], offS: Set<string>): string {
   return `<div class="pickers">
     <div class="filters">
       <label class="chk"><input type="checkbox" data-f="hideClash" ${s.hideClash ? 'checked' : ''}> Ẩn lớp bị trùng</label>
-      <label class="chk"><input type="checkbox" data-f="hideFull" ${s.hideFull ? 'checked' : ''}> Ẩn lớp đầy</label>
+      <label class="chk"><input type="checkbox" data-f="hideFull" ${s.hideFull ? 'checked' : ''}> Ẩn lớp đầy, lớp hủy</label>
     </div>
     ${co.components.map(c => {
+      let otherCohort = 0;
       const rows = c.units.map(u => {
         const on = sel[c.id] === u.key;
         const cl = clashesWith(co, c.id, u, list);
-        if (!on && ((s.hideClash && cl.length) || (s.hideFull && u.full))) return '';
+        if (!on && !unitAllowed(u, s)) { otherCohort++; return ''; }
+        if (!on && ((s.hideClash && cl.length) || (s.hideFull && (u.full || u.cancelled)))) return '';
         const tags: string[] = [];
+        for (const k of u.cohorts) tags.push(`<span class="tag cohort">${esc(k)}</span>`);
+        if (u.forAll) tags.push('<span class="tag cohort">Toàn trường</span>');
+        if (u.retake) tags.push('<span class="tag cohort">Học lại</span>');
         u.classes.forEach(x => { if (x.type) tags.push(`<span class="tag">${esc(x.id)}: ${esc(x.type)}</span>`); });
         const dk = u.classes.map(x => (x.max ? `${isNaN(x.dk) ? '?' : x.dk}/${x.max}` : '')).filter(Boolean).join(', ');
         if (dk) tags.push(`<span class="tag ${u.full ? 'red' : ''}">ĐK ${dk}${u.full ? ' · đầy' : ''}</span>`);
@@ -110,7 +127,8 @@ function renderPickers(co: Course, list: Pick[], offS: Set<string>): string {
           <span class="tags">${tags.join('')}</span>
         </button>`;
       }).join('');
-      return `<div class="comp"><h4>${esc(c.label)} · ${c.units.length} phương án${sel[c.id] ? ` · <a href="#" data-act="unpick" data-k="${esc(co.key)}" data-c="${c.id}">bỏ chọn</a>` : ''}</h4>
+      const hiddenNote = otherCohort ? ` <small>(ẩn ${otherCohort} lớp ${s.cohort ? 'khóa khác' : ''}${s.cohort && s.hideRetake ? ' / ' : ''}${s.hideRetake ? 'học lại' : ''})</small>` : '';
+      return `<div class="comp"><h4>${esc(c.label)} · ${c.units.length} phương án${hiddenNote}${sel[c.id] ? ` · <a href="#" data-act="unpick" data-k="${esc(co.key)}" data-c="${c.id}">bỏ chọn</a>` : ''}</h4>
         <div class="units">${rows || '<div class="empty">Không còn lớp nào sau khi lọc.</div>'}</div></div>`;
     }).join('')}
   </div>`;
@@ -153,6 +171,14 @@ export function initCourses(): void {
     if (!b) return;
     addCourse(b.dataset.add!);
     b.remove();
+    ctx.renderAll();
+  });
+  $<HTMLSelectElement>('cohortSel').addEventListener('change', e => {
+    s.cohort = (e.target as HTMLSelectElement).value;
+    ctx.renderAll();
+  });
+  $<HTMLInputElement>('hideRetake').addEventListener('change', e => {
+    s.hideRetake = (e.target as HTMLInputElement).checked;
     ctx.renderAll();
   });
   $<HTMLSelectElement>('progSel').addEventListener('change', e => {

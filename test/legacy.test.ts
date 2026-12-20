@@ -19,7 +19,12 @@ const legacy = (() => {
 
 const sheets = () => readWorkbook(toBytes(XLSX, [{ name: 'TKB', rows: standardSheet() }])).map(s => s.rows);
 const plain = (v: unknown) => JSON.parse(JSON.stringify(v, (_k, x) => (x instanceof Set ? [...x] : x instanceof Map ? [...x.entries()] : x)));
-const shape = (courses: Map<string, Course>) => plain([...courses.values()].map(co => ({ ...co, classes: co.classes.map(c => c.id) })));
+// chỉ so các trường bản mẫu cũng có (Giai đoạn 2 thêm nhãn khóa / học lại vào phương án)
+const shape = (courses: Map<string, Course>) => plain([...courses.values()].map(co => ({
+  ...co,
+  classes: co.classes.map(c => c.id),
+  components: co.components.map(c => ({ ...c, units: c.units.map(u => ({ key: u.key, classes: u.classes.map(x => x.id), slots: u.slots, full: u.full, cancelled: u.cancelled })) })),
+})));
 
 describe('giữ nguyên hành vi bản mẫu', () => {
   it('đọc lớp giống legacy', () => {

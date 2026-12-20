@@ -41,6 +41,12 @@ export interface Unit {
   slots: UnitSlot[];
   full: boolean;
   cancelled: boolean;
+  /** khóa được ghi trong ghi chú (vd ["K69", "K70"]); rỗng = không giới hạn */
+  cohorts: string[];
+  /** lớp mở toàn trường */
+  forAll: boolean;
+  /** lớp học lại / cải thiện */
+  retake: boolean;
 }
 
 export type ComponentId = 'main' | 'tn';
@@ -84,15 +90,39 @@ export const isTN = (c: ClassInfo): boolean => {
   return t === 'tn' || t === 'thinghiem';
 };
 
+export interface ClassTags { cohorts: string[]; all: boolean; retake: boolean }
+
+/** Đọc nhãn trong ghi chú lớp: khóa (K69, K70…), "toàn trường", "học lại". */
+export function classTags(note: string): ClassTags {
+  const text = String(note ?? '');
+  const cohorts = [...new Set([...text.matchAll(/(?<![A-Za-z])[Kk]\s?(\d{2})(?!\d)/g)].map(m => 'K' + m[1]))].sort();
+  const n = norm(text);
+  return { cohorts, all: n.includes('toantruong'), retake: n.includes('hoclai') };
+}
+
 export function makeUnit(cls: ClassInfo[]): Unit {
+  const tags = cls.map(c => classTags(c.note));
   return {
     key: cls.map(c => c.id).join('+'),
     classes: cls,
     slots: cls.flatMap(c => c.slots.map(s => ({ ...s, classId: c.id, type: c.type }))),
     full: cls.some(c => c.max > 0 && c.dk >= c.max),
     cancelled: cls.some(c => norm(c.status).includes('huy')),
+    cohorts: [...new Set(tags.flatMap(t => t.cohorts))].sort(),
+    forAll: tags.some(t => t.all),
+    retake: tags.some(t => t.retake),
   };
 }
+
+export interface UnitFilter {
+  /** khóa của người dùng, vd "K70"; rỗng = không lọc theo khóa */
+  cohort: string;
+  hideRetake: boolean;
+}
+
+/** Phương án có hợp với khóa của người dùng? Lớp ghi khóa khác (và không mở toàn trường) bị loại. */
+export const unitAllowed = (u: Unit, f: UnitFilter): boolean =>
+  !(f.hideRetake && u.retake) && (!f.cohort || u.forAll || !u.cohorts.length || u.cohorts.includes(f.cohort));
 
 /**
  * Gom lớp thành học phần (theo Mã_HP + Mã_QL). Mỗi học phần có các thành phần cần chọn
@@ -114,7 +144,10 @@ export function buildCourses(classes: Map<string, ClassInfo>): Map<string, Cours
   for (const co of byKey.values()) {
     co.classes.sort((a, b) => a.id.localeCompare(b.id));
     const ids = new Set(co.classes.map(c => c.id));
-    const isChild = (c: ClassInfo) => !!c.kem && c.kem !== c.id && ids.has(c.kem);
+    const byId = new Map(co.classes.map(c => [c.id, c]));
+    // lớp con: Mã_lớp_kèm trỏ tới lớp khác cùng học phần; lớp TN luôn là thành phần riêng
+    // (trừ khi lớp cha cũng là TN) nên không ghép vào lớp LT dù có Mã_lớp_kèm
+    const isChild = (c: ClassInfo) => !!c.kem && c.kem !== c.id && ids.has(c.kem) && (!isTN(c) || isTN(byId.get(c.kem)!));
     const comps: Record<ComponentId, Unit[]> = { main: [], tn: [] };
     for (const p of co.classes) {
       if (isChild(p)) continue;

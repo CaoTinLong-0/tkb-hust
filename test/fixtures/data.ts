@@ -43,11 +43,11 @@ export const STANDARD: R[] = [
   // lớp buổi tối
   { id: '160030', hp: 'EM1010', name: 'Quản trị học đại cương', kl: '2(2-0-0-4)', thu: '4', tg: '1745-2010', bd: 13, kt: 15, kip: 'Tối', loai: 'LT' },
   // lớp Chủ nhật: viết "CN" và viết "8"
-  { id: '160040', hp: 'SSH1111', name: 'Triết học Mác - Lênin', kl: '3(3-0-0-6)', thu: 'CN', tg: '0645-0910', bd: 1, kt: 3, loai: 'LT' },
-  { id: '160041', hp: 'SSH1111', name: 'Triết học Mác - Lênin', kl: '3(3-0-0-6)', thu: '8', tg: '1230-1455', bd: 1, kt: 3, kip: 'Chiều', loai: 'LT' },
+  { id: '160040', hp: 'SSH1111', name: 'Triết học Mác - Lênin', kl: '3(3-0-0-6)', thu: 'CN', tg: '0645-0910', bd: 1, kt: 3, loai: 'LT', note: 'Dành cho K69' },
+  { id: '160041', hp: 'SSH1111', name: 'Triết học Mác - Lênin', kl: '3(3-0-0-6)', thu: '8', tg: '1230-1455', bd: 1, kt: 3, kip: 'Chiều', loai: 'LT', note: 'Lớp mở toàn trường' },
   // lớp hủy, lớp đầy
   { id: '160050', hp: 'SSH1111', name: 'Triết học Mác - Lênin', kl: '3(3-0-0-6)', thu: '3', tg: '0645-0910', bd: 1, kt: 3, loai: 'LT', tt: 'Hủy lớp' },
-  { id: '160051', hp: 'SSH1111', name: 'Triết học Mác - Lênin', kl: '3(3-0-0-6)', thu: '5', tg: '0645-0910', bd: 1, kt: 3, loai: 'LT', dk: 80, max: 80 },
+  { id: '160051', hp: 'SSH1111', name: 'Triết học Mác - Lênin', kl: '3(3-0-0-6)', thu: '5', tg: '0645-0910', bd: 1, kt: 3, loai: 'LT', dk: 80, max: 80, note: 'Học lại' },
   // lớp chưa có lịch (đồ án)
   { id: '160060', hp: 'IT3930', name: 'Project I', kl: '2(0-0-4-8)', thu: N, tg: N, kip: N, tuan: N, phong: N, loai: 'ĐA' },
 ];

@@ -1,5 +1,5 @@
 // Bảng lớp đã chọn, buổi muốn nghỉ, và các nút công cụ (tự xếp, bỏ chọn, sao chép, in).
-import type { Unit } from '../data/model';
+import { unitAllowed, type Unit } from '../data/model';
 import { autoSchedule, type AutoGroup } from '../engine/auto';
 import { course, ctx, DAYS, off, picks, save, slotText } from './ctx';
 import { $, esc } from './dom';
@@ -39,7 +39,7 @@ export function initTools(): void {
     for (const key of s.courses) {
       const co = course(key);
       if (!co) continue;
-      for (const c of co.components) if (!fixed.some(p => p.co.key === key && p.c.id === c.id)) groups.push({ ref: key + '#' + c.id, units: c.units });
+      for (const c of co.components) if (!fixed.some(p => p.co.key === key && p.c.id === c.id)) groups.push({ ref: key + '#' + c.id, units: c.units.filter(u => unitAllowed(u, s)) });
     }
     if (!groups.length) return say('Tất cả môn đã có lớp. Bỏ chọn môn nào muốn xếp lại rồi bấm lại.');
     const r = autoSchedule(groups, fixed.map(p => p.u), { off: off(), skipFull: s.skipFull });

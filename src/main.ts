@@ -1,6 +1,6 @@
 import './style.css';
 import { ctx, save } from './ui/ctx';
-import { initCourses, renderCourses, renderList, renderProg, renderSum } from './ui/courses';
+import { initCourses, renderCohorts, renderCourses, renderList, renderProg, renderSum } from './ui/courses';
 import { initFile } from './ui/file';
 import { initGrid, renderGrid, renderWeeks } from './ui/grid';
 import { initOcr } from './ui/ocr';
@@ -24,12 +24,14 @@ initGrid();
 initTools();
 initFile(() => {
   renderProg();
+  renderCohorts();
   renderList();
   renderWeeks();
   ctx.renderAll();
 });
 
 renderOff();
+renderCohorts();
 renderSum();
 renderGrid();
 

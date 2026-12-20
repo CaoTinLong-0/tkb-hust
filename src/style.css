@@ -115,6 +115,10 @@ label { font-weight: 700; }
 @keyframes load-stripes { to { background-position: 28px 0; } }
 .msg div + div { margin-top: 4px; }
 .field { display: grid; gap: 6px; }
+.field.two { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; }
+.field.two .chk { min-height: 44px; }
+.tag.cohort { border-color: var(--accent); color: var(--accent); }
+.comp h4 small { font-weight: 600; letter-spacing: 0; text-transform: none; }
 .add { display: grid; gap: 6px; }
 .add-row { display: flex; gap: 8px; }
 .add-row input { flex: 1; }
