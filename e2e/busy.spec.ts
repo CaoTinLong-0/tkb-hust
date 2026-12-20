@@ -133,7 +133,9 @@ test('vừa trùng lịch vừa vào giờ bận: giữ viền đỏ của trùn
   await page.click('button[data-act="toggle"][data-k="SSH1111|CT CHUẨN"]');
   await page.click('[data-u="160010"]'); // T3, T5 06:45
   await page.click('[data-u="160051"]'); // T5 06:45 -> trùng
-  const look = (sel: string) => page.locator(sel).first().evaluate(el => { const c = getComputedStyle(el); return [c.borderTopColor, c.outlineColor]; });
+  // tìm và đọc màu trong một bước, vì lịch có thể vẽ lại bất cứ lúc nào
+  const look = (sel: string) => page.evaluate(s => { const c = getComputedStyle(document.querySelector(s)!); return [c.borderTopColor, c.outlineColor]; }, sel);
+  await expect(page.locator('.blk.clash')).toHaveCount(2);
   const red = await look('.blk.clash');
   await add(page, [3, 5], '06:00', '08:00');
   await expect(page.locator('.blk.clash.busy-hit')).toHaveCount(2);

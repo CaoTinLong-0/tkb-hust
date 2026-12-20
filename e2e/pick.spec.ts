@@ -132,3 +132,23 @@ test('chạm giữ trên điện thoại để xem trước', async ({ page }) =
   await u.dispatchEvent('click');
   await expect(page.locator('.unit.on')).toHaveCount(0);
 });
+
+test('ô tổng kết: số có hai chữ số (12/12) không tràn ra ngoài ô', async ({ page }) => {
+  await page.fill('#codeInput', 'MI1114');
+  await page.click('#addForm button[type=submit]');
+  await expect(page.locator('#clashStat')).toBeVisible();
+  for (const width of [1400, 1000, 390, 320]) {
+    await page.setViewportSize({ width, height: 860 });
+    const over = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const boxes = [...document.querySelectorAll<HTMLElement>('.sum .stat')];
+      boxes.forEach((b, i) => { b.querySelector('b')!.textContent = ['24', '12', '12/12', '10'][i]; });
+      return boxes.map(b => {
+        const r = document.createRange();
+        r.selectNodeContents(b);
+        return r.getBoundingClientRect().right - b.getBoundingClientRect().right;
+      }).filter(d => d > -2);
+    });
+    expect(over, `rộng ${width}px`).toEqual([]);
+  }
+});

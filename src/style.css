@@ -150,13 +150,14 @@ label { font-weight: 700; }
 .msg .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
 
 /* ---------- tổng kết ---------- */
-.sum { display: flex; gap: 10px; flex-wrap: wrap; }
-.sum .stat { flex: 1 1 0; border: var(--b); border-radius: 6px; padding: 8px 12px; display: grid; }
+.sum { display: flex; gap: 8px; flex-wrap: wrap; }
+/* ô rộng theo số bên trong, vd "10/12" không tràn ra ngoài */
+.sum .stat { flex: 1 1 0; min-width: min-content; border: var(--b); border-radius: 6px; padding: 8px 10px; display: grid; }
 .sum .stat:first-child { background: var(--ink); color: var(--bg); }
 .sum .stat.good b { color: var(--ok); }
 .sum .stat.bad { border-color: var(--danger); background: var(--danger-soft); }
 .sum .stat.bad b { color: var(--danger-text); }
-.sum b { font-size: 30px; font-weight: 900; font-stretch: 115%; line-height: 1.1; }
+.sum b { min-width: min-content; white-space: nowrap; font-size: 28px; font-weight: 900; font-stretch: 115%; line-height: 1.1; }
 .sum span { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; opacity: .8; }
 .hint { margin: 0; color: var(--mute); }
 
