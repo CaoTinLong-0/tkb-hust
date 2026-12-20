@@ -25,7 +25,7 @@ File TKB thật của trường **không** đưa lên repo (`*.xlsx`, `*.xls` đ
 
 - `src/data/parse.ts` – đọc bảng lớp từ các sheet (dò dòng tiêu đề, tên cột, giờ, tuần).
 - `src/data/model.ts` – kiểu dữ liệu, gom học phần, ghép lớp LT–BT thành phương án.
-- `src/data/workbook.ts` – đọc file bằng SheetJS.
+- `src/data/workbook.ts`, `worker.ts`, `load.ts` – đọc .xlsx/.xls/.csv bằng SheetJS trong Web Worker, có tiến độ.
 - `src/engine/conflict.ts`, `src/engine/auto.ts` – kiểm tra trùng, tự xếp.
 - `src/store.ts` – trạng thái, lưu localStorage / IndexedDB.
 - `src/ui/` – giao diện (danh sách môn, lưới tuần, công cụ).

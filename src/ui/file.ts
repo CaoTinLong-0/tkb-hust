@@ -1,34 +1,72 @@
-// Mở file TKB: chọn file, kéo thả, nạp lại file đã lưu.
+// Mở file TKB: chọn file, kéo thả, nạp lại file đã lưu. Đọc trong Web Worker, có thanh tiến độ.
+import { parseFile, type Job } from '../data/load';
 import { buildCourses } from '../data/model';
-import { parseSheets } from '../data/parse';
-import { readWorkbook } from '../data/workbook';
+import type { ColKey, ParseResult } from '../data/parse';
 import { loadFile, saveFile } from '../store';
 import { ctx } from './ctx';
-import { $ } from './dom';
+import { $, esc } from './dom';
 import { say } from './msg';
 
-export async function loadBuffer(buf: Uint8Array, name: string, store = true): Promise<void> {
-  $('fileName').textContent = 'Đang đọc ' + name + '…';
-  await new Promise(r => setTimeout(r, 20));
-  try {
-    const sheets = readWorkbook(buf, name);
-    const res = parseSheets(sheets.map(s => s.rows));
-    if (!res.classes.size) throw new Error('Không tìm thấy bảng lớp nào (cần các cột Mã_lớp, Mã_HP, Thứ, Thời_gian…).');
-    ctx.data = { classes: res.classes, courses: buildCourses(res.classes) };
-    ctx.state.fileName = name;
-    $('fileName').textContent = name;
-    $('fileInfo').textContent = `${res.classes.size.toLocaleString('vi')} lớp, ${ctx.data.courses.size.toLocaleString('vi')} học phần · bấm để đổi file`;
-    if (res.sheetsUsed < res.sheetsTotal) say(`Đã đọc ${res.sheetsUsed}/${res.sheetsTotal} sheet; các sheet còn lại không có bảng lớp nên bỏ qua.`);
-    else say('');
-    if (store) void saveFile({ name, buf });
-    onLoaded();
-  } catch (e) {
-    $('fileName').textContent = 'Chọn file TKB (.xlsx)';
-    say('Không đọc được file: ' + (e instanceof Error ? e.message : String(e)));
+const COL_LABEL: Partial<Record<ColKey, string>> = {
+  id: 'Mã lớp', kem: 'Mã lớp kèm', hp: 'Mã HP', name: 'Tên HP', time: 'Thời gian', day: 'Thứ', weeks: 'Tuần',
+  kip: 'Kíp', type: 'Loại lớp', prog: 'Mã QL',
+};
+
+let job: Job | null = null;
+let onLoaded = () => {};
+
+function progress(fraction: number | null, stage = ''): void {
+  const bar = $<HTMLProgressElement>('loadBar');
+  bar.hidden = fraction === null;
+  if (fraction !== null) {
+    bar.value = fraction;
+    bar.textContent = Math.round(fraction * 100) + '%';
+    $('fileInfo').textContent = `${stage}… ${Math.round(fraction * 100)}%`;
   }
 }
 
-let onLoaded = () => {};
+/** Báo các sheet bị bỏ qua, các cột phải đoán, số dòng trùng. Tên sheet đến từ file nên phải escape. */
+function report(res: ParseResult): string {
+  const out: string[] = [];
+  const skipped = res.sheets.filter(s => !s.used);
+  if (skipped.length) {
+    out.push(`<div>Bỏ qua ${skipped.length}/${res.sheetsTotal} sheet không có bảng lớp: ${skipped.map(s => '«' + esc(s.name) + '»').join(', ')}.</div>`);
+  }
+  for (const s of res.sheets) {
+    if (!s.used || !s.guessed.length) continue;
+    out.push(`<div>Sheet «${esc(s.name)}»: không nhận ra tên cột ${s.guessed.map(k => esc(COL_LABEL[k] || k)).join(', ')}; đã đoán theo nội dung, hãy kiểm tra lại.</div>`);
+  }
+  const dup = res.sheets.reduce((n, s) => n + s.duplicates, 0);
+  if (dup) out.push(`<div>Đã bỏ ${dup.toLocaleString('vi')} dòng trùng y hệt.</div>`);
+  return out.join('');
+}
+
+export async function loadBuffer(buf: Uint8Array, name: string, store = true): Promise<void> {
+  job?.cancel();
+  $('fileName').textContent = name;
+  progress(0, 'Đang mở file');
+  const current = (job = parseFile(buf, name, progress));
+  try {
+    const res = await current.promise;
+    if (!res.classes.size) {
+      throw new Error('Không tìm thấy bảng lớp nào (cần các cột Mã_lớp, Mã_HP, Thứ, Thời_gian…).' +
+        (res.sheetsTotal ? ` Đã thử ${res.sheetsTotal} sheet.` : ''));
+    }
+    ctx.data = { classes: res.classes, courses: buildCourses(res.classes) };
+    ctx.state.fileName = name;
+    $('fileInfo').textContent = `${res.classes.size.toLocaleString('vi')} lớp, ${ctx.data.courses.size.toLocaleString('vi')} học phần · bấm để đổi file`;
+    say(report(res), true);
+    if (store) void saveFile({ name, buf });
+    onLoaded();
+  } catch (e) {
+    if (e instanceof Error && e.message === 'cancelled') return;
+    $('fileName').textContent = 'Chọn file TKB (.xlsx, .xls, .csv)';
+    $('fileInfo').textContent = 'hoặc kéo thả file vào đây';
+    say('Không đọc được file: ' + (e instanceof Error ? e.message : String(e)));
+  } finally {
+    if (job === current) { job = null; progress(null); }
+  }
+}
 
 export function initFile(loaded: () => void): void {
   onLoaded = loaded;

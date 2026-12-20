@@ -62,3 +62,70 @@ export function standardSheet(): (string | number)[][] {
     ...STANDARD.map(toRow),
   ];
 }
+
+// ---------------------------------------------------------------------------
+// Bộ dữ liệu "khó" cho Giai đoạn 1: dòng tiêu đề lệch, cột đổi tên, Thời_gian trống,
+// lớp buổi tối, tuần lẻ, lớp CN, dòng trùng, giá trị NULL, kèm 1 sheet rác.
+
+/** Tên cột khác file chuẩn: vài cột không có trong bảng tên thay thế -> phải đoán theo nội dung. */
+export const MESSY_HEADER = [
+  'Kỳ học', 'Khoa', 'Mã lớp học', 'Lớp đi kèm', 'Mã HP', 'Tên môn', 'Thứ', 'Khung giờ', 'Tiết BĐ', 'Tiết KT', 'Kíp',
+  'Tuần học', 'Phòng', 'Loại lớp', 'Mã_QL',
+];
+
+type M = [id: string, kem: string, hp: string, name: string, thu: string, tg: string, bd: string, kt: string, kip: string, tuan: string, phong: string, loai: string];
+export const MESSY: M[] = [
+  ['180001', '180001', 'IT4000', 'Cơ sở dữ liệu', '2', '0645-0910', '1', '3', 'Sáng', '2-9,11-18', 'TC-201', 'LT'],
+  ['180002', '180001', 'IT4000', 'Cơ sở dữ liệu', '3', '', '1', '3', 'Chiều', '2-9, 11-18', 'TC-202', 'BT'], // Thời_gian trống, kíp chiều
+  ['180003', '180001', 'IT4000', 'Cơ sở dữ liệu', '4', 'NULL', '4', '6', 'Sáng', '2 - 9', 'TC-203', 'BT'], // NULL, tuần có khoảng trắng
+  ['180010', 'NULL', 'IT4100', 'Mạng máy tính', '4', '1745-2010', '13', '15', 'Tối', '2-9,11-18', 'D5-101', 'LT+BT'], // buổi tối có giờ
+  ['180011', 'NULL', 'IT4100', 'Mạng máy tính', '5', '', '1', '3', 'Tối', '2-9,11-18', 'D5-102', 'LT+BT'], // buổi tối, giờ trống, tiết 1-3 của kíp tối
+  ['180012', 'NULL', 'IT4100', 'Mạng máy tính', '6', '', '13', '14', '', '2-9,11-18', 'D5-103', 'LT+BT'], // tiết 13-14, không ghi kíp
+  ['180020', 'NULL', 'PH2000', 'Vật lý ứng dụng', '7', '0645-1005', '1', '4', 'Sáng', '3,5,7', 'D3-TN', 'TN'], // tuần lẻ
+  ['180030', 'NULL', 'SSH2000', 'Kinh tế chính trị', 'CN', '0645-0910', '1', '3', 'Sáng', '2-9', 'D7-101', 'LT'], // Chủ nhật
+  ['180031', 'NULL', 'SSH2000', 'Kinh tế chính trị', '3', '0645-0910', '1', '3', 'Sáng', '2-9', 'D7-102', 'LT'],
+  ['180031', 'NULL', 'SSH2000', 'Kinh tế chính trị', '5', '0645-0910', '1', '3', 'Sáng', '2-9', 'D7-102', 'LT'], // buổi 2
+  ['180031', 'NULL', 'SSH2000', 'Kinh tế chính trị', '5', '0645-0910', '1', '3', 'Sáng', '2-9', 'D7-102', 'LT'], // dòng trùng y hệt
+];
+
+export function messySheet(): (string | number)[][] {
+  return [
+    ['BỘ GIÁO DỤC VÀ ĐÀO TẠO'],
+    ['ĐẠI HỌC BÁCH KHOA HÀ NỘI', '', '', 'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM'],
+    [],
+    ['THỜI KHÓA BIỂU DỰ KIẾN (dữ liệu giả)'],
+    ['Cập nhật ngày 01/12/2026'],
+    [],
+    MESSY_HEADER,
+    ...MESSY.map(m => ['20262', 'Trường CNTT&TT', ...m, 'CT CHUẨN']),
+  ];
+}
+
+/** Sheet rác: có chữ "Mã lớp" lẻ loi và vài con số nhưng không phải bảng lớp. */
+export function junkSheet(): (string | number)[][] {
+  return [
+    ['Hướng dẫn tra cứu thời khóa biểu'],
+    ['Mã lớp', 'là mã 6 chữ số, ví dụ', 123456],
+    ['Liên hệ', 'Phòng Đào tạo', '024 3869 0000'],
+    [],
+    ['1', '2', '3'],
+  ];
+}
+
+/** Bảng chuẩn nhưng tên cột hoàn toàn lạ -> phải đoán mọi cột theo nội dung. */
+export function unnamedSheet(): (string | number)[][] {
+  return [HEADER.map((_, i) => 'Cột ' + (i + 1)), ...STANDARD.map(toRow)];
+}
+
+/** File lớn (vài MB) để thử đọc trong Web Worker: n lớp, mỗi lớp 2 buổi, sinh tất định. */
+export function largeSheet(n = 10000): (string | number)[][] {
+  const rows: (string | number)[][] = [['TKB LỚN (dữ liệu giả)'], HEADER];
+  const times = ['0645-0910', '0920-1145', '1230-1455', '1505-1730', '1745-2010'];
+  for (let i = 0; i < n; i++) {
+    const id = String(200000 + i), hp = 'XX' + String(1000 + (i % 3000)).padStart(4, '0');
+    for (const buoi of [1, 2]) {
+      rows.push(toRow({ id, hp, name: 'Học phần giả số ' + (i % 3000), buoi, thu: String(2 + ((i + buoi * 2) % 6)), tg: times[(i * 7 + buoi) % 5], loai: 'LT+BT', ql: i % 5 ? 'CT CHUẨN' : 'ELITECH', note: 'Lớp giả có ghi chú dài để file nặng hơn một chút' }));
+    }
+  }
+  return rows;
+}

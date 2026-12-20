@@ -10,6 +10,6 @@ type Sheet = { name: string; rows: (string | number)[][] };
 export function roundTrip(sheets: Sheet[], bookType: 'xlsx' | 'xls' | 'csv' = 'xlsx') {
   const bytes = toBytes(XLSX, sheets, bookType);
   const wb = readWorkbook(bytes, 'f.' + bookType);
-  const res = parseSheets(wb.map(s => s.rows));
+  const res = parseSheets(wb);
   return { ...res, courses: buildCourses(res.classes), sheetsRaw: wb };
 }
