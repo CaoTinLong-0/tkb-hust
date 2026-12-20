@@ -79,7 +79,5 @@ File TKB thật của trường **không** đưa lên repo (`*.xlsx`, `*.xls` đ
 - `src/export/`: nhiều phương án, link chia sẻ, lịch .ics, ảnh PNG.
 - `src/store.ts`: trạng thái, lưu localStorage / IndexedDB.
 - `src/ui/`: giao diện (danh sách môn, lưới tuần, tự xếp, phương án, chia sẻ, ngăn kéo điện thoại).
-- `legacy/`: bản HTML/JS thuần ban đầu, giữ làm chuẩn so sánh hành vi (`test/legacy.test.ts`).
-- `PLAN.md`: kế hoạch theo giai đoạn.
 
 © 2026 CTL. Dự án cá nhân, không phải trang chính thức của trường.

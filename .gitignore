@@ -8,3 +8,8 @@ test-results/
 playwright-report/
 .DS_Store
 public/ocr/
+# Ghi chú và bản nháp lúc làm, chỉ giữ trên máy
+PLAN.md
+CLAUDE.md
+legacy/
+.claude/
