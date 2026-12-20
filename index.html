@@ -119,9 +119,16 @@
       <form id="busyForm" class="busy" novalidate>
         <b class="busy-title">Khung giờ không muốn học</b>
         <div id="busyDays" class="busy-days" role="group" aria-label="Các thứ"></div>
+        <output id="busyTime" for="busyFrom busyTo"></output>
         <div class="busy-time">
-          <label>Từ <input type="time" id="busyFrom" value="15:00"></label>
-          <label>đến <input type="time" id="busyTo" value="17:30"></label>
+          <div class="slider" id="busySlider">
+            <div class="slider-rail">
+              <div class="slider-fill"></div>
+              <input type="range" id="busyFrom" aria-label="Từ giờ"><i class="slider-knob"></i>
+              <input type="range" id="busyTo" aria-label="Đến giờ"><i class="slider-knob"></i>
+            </div>
+            <div class="slider-ticks" aria-hidden="true"></div>
+          </div>
           <button type="submit" class="primary">+ Thêm khung giờ</button>
         </div>
         <p id="busyErr" class="busy-err" role="alert" hidden></p>

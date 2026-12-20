@@ -14,8 +14,10 @@ test.beforeEach(async ({ page }) => {
 
 async function add(page: Page, days: number[], from: string, to: string) {
   for (const d of days) await page.click(`[data-busy-day="${d}"]`);
-  await page.fill('#busyFrom', from);
-  await page.fill('#busyTo', to);
+  const min = (t: string) => String(+t.slice(0, 2) * 60 + +t.slice(3));
+  await page.fill('#busyTo', '1320'); // mở rộng trước để hai đầu không chặn nhau
+  await page.fill('#busyFrom', min(from));
+  await page.fill('#busyTo', min(to));
   await page.click('#busyForm button[type=submit]');
 }
 
@@ -41,28 +43,58 @@ test('thêm khung giờ: hiện trong danh sách, tô xám trên lịch, tải l
   await expect(page.locator('.busy-band')).toHaveCount(0);
 });
 
-test('nhập sai thì báo lỗi và không thêm', async ({ page }) => {
-  const err = page.locator('#busyErr');
+test('chưa chọn thứ thì báo lỗi và không thêm', async ({ page }) => {
   await page.click('#busyForm button[type=submit]');
-  await expect(err).toHaveText('Chọn ít nhất một thứ.');
-  await add(page, [3], '17:30', '15:00');
-  await expect(err).toHaveText('Giờ kết thúc phải sau giờ bắt đầu.');
-  await page.fill('#busyTo', '');
-  await page.click('#busyForm button[type=submit]');
-  await expect(err).toHaveText('Nhập đủ giờ bắt đầu và giờ kết thúc.');
+  await expect(page.locator('#busyErr')).toHaveText('Chọn ít nhất một thứ.');
   await expect(page.locator('#busyList li')).toHaveCount(0);
+  await page.click('[data-busy-day="3"]');
+  await expect(page.locator('#busyErr')).toBeHidden();
 });
 
-test('lọc và tự xếp tránh khung giờ; chạm mép không tính', async ({ page }) => {
+test('thanh kéo: kéo từng đầu, dời cả khung, bấm ngoài khung, bàn phím', async ({ page }) => {
+  const time = page.locator('#busyTime');
+  await expect(time).toHaveText('15:00 – 17:30');
+  const rail = (await page.locator('.slider-rail').boundingBox())!;
+  const x = (h: number) => rail.x + ((h * 60 - 360) / 960) * rail.width, y = rail.y + rail.height / 2;
+  const drag = async (from: number, to: number) => {
+    await page.mouse.move(x(from), y);
+    await page.mouse.down();
+    await page.mouse.move(x((from + to) / 2), y + 30); // lệch ra ngoài thanh vẫn kéo tiếp
+    await page.mouse.move(x(to), y);
+    await page.mouse.up();
+  };
+  await drag(17.5, 19);
+  await expect(time).toHaveText('15:00 – 19:00');
+  await drag(15, 13);
+  await expect(time).toHaveText('13:00 – 19:00');
+  await drag(16, 11);
+  await expect(time).toHaveText('08:00 – 14:00');
+  await drag(8, 21); // không vượt qua đầu kia
+  await expect(time).toHaveText('13:45 – 14:00');
+  await page.mouse.click(x(20), y);
+  await expect(time).toHaveText('13:45 – 20:00');
+  await page.mouse.move(x(10), y); // đã thả chuột: không kéo nữa
+  await expect(time).toHaveText('13:45 – 20:00');
+
+  await page.locator('#busyFrom').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(time).toHaveText('14:00 – 20:00');
+  await expect(page.locator('#busyFrom')).toHaveAttribute('aria-valuetext', '14:00');
+  await page.click('[data-busy-day="4"]');
+  await page.click('#busyForm button[type=submit]');
+  await expect(page.locator('#busyList li')).toContainText('T4 · 14:00–20:00');
+});
+
+test('lọc và tự xếp tránh khung giờ', async ({ page }) => {
   await page.fill('#codeInput', 'MI1114');
   await page.click('#addForm button[type=submit]');
   await page.click('button[data-act="toggle"][data-k="MI1114|CT CHUẨN"]');
   const ids = page.locator('.unit .id');
   // 160010: T3, T5 06:45–09:10; 160011: T2, T4 12:30–14:55
-  await add(page, [3], '09:10', '12:00');
+  await add(page, [3], '09:15', '12:00');
   await page.check('input[data-f="hideOff"]');
   await expect(ids).toHaveText(['160010', '160011']);
-  await add(page, [3], '09:05', '09:10'); // lấn 5 phút
+  await add(page, [3], '09:00', '09:15'); // lấn 10 phút
   await expect(ids).toHaveText(['160011']);
   await page.uncheck('input[data-f="hideOff"]');
   await expect(page.locator('[data-u="160010"]')).toContainText('vào giờ bận');

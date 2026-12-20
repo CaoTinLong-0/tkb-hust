@@ -56,10 +56,29 @@ export function cleanBusy(x: unknown): BusyRange[] {
   return out;
 }
 
-/** "15:00" -> 900 */
-export function parseHM(t: string): number | null {
-  const m = t.match(/^(\d{2}):(\d{2})$/);
-  return m && +m[1] < 24 && +m[2] < 60 ? +m[1] * 60 + +m[2] : null;
+// ---------------------------------------------------------------------------
+// Thanh kéo chọn khung giờ (phần tính toán, không phụ thuộc DOM)
+
+export const SLIDER = { min: 360, max: 1320, step: 15 }; // 6:00 – 22:00, nấc 15 phút
+export interface TimeRange { start: number; end: number }
+export type DragPart = 'start' | 'end' | 'both';
+
+/** Nắm tại phút `at` thì kéo phần nào: một trong hai đầu (trong khoảng `tol` phút, hoặc bấm ngoài khung) hay cả khung */
+export function grabPart(r: TimeRange, at: number, tol: number): DragPart {
+  const near = Math.min(tol, (r.end - r.start) / 3);
+  if (at > r.start + near && at < r.end - near) return r.end - r.start > 2 * SLIDER.step ? 'both' : at - r.start < r.end - at ? 'start' : 'end';
+  return Math.abs(at - r.start) <= Math.abs(at - r.end) ? 'start' : 'end';
+}
+
+/** Kéo một phần của khung đi `delta` phút: bám nấc, không ra ngoài thanh, hai đầu không vượt nhau */
+export function dragRange(r: TimeRange, part: DragPart, delta: number): TimeRange {
+  const { min, max, step } = SLIDER;
+  const snap = (m: number) => Math.round(m / step) * step;
+  const clamp = (m: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, m));
+  if (part === 'start') return { start: clamp(snap(r.start + delta), min, r.end - step), end: r.end };
+  if (part === 'end') return { start: r.start, end: clamp(snap(r.end + delta), r.start + step, max) };
+  const len = r.end - r.start, start = clamp(snap(r.start + delta), min, max - len);
+  return { start, end: start + len };
 }
 
 /** "T3, T5 · 15:00–17:30" */

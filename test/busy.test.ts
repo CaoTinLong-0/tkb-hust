@@ -1,7 +1,7 @@
 // Giờ bận: nghỉ cả buổi (sáng / chiều) và khung giờ tự đặt.
 import { describe, expect, it } from 'vitest';
 import { makeUnit, type ClassInfo, type Slot } from '../src/data/model';
-import { addBusy, busyText, cleanBusy, cleanHalves, offRanges, parseHM, unitHitsOff } from '../src/engine/busy';
+import { addBusy, busyText, cleanBusy, cleanHalves, dragRange, grabPart, offRanges, SLIDER, unitHitsOff } from '../src/engine/busy';
 import { searchSchedules } from '../src/engine/search';
 
 const hm = (s: string) => +s.slice(0, 2) * 60 + +s.slice(2);
@@ -73,9 +73,35 @@ describe('gộp và làm sạch', () => {
     expect(cleanHalves(['2s', '3c', '4t', '9s', 5, null])).toEqual(['2s', '3c']);
     expect(cleanHalves('2s')).toEqual([]);
   });
-  it('đọc giờ từ ô nhập và viết ra chữ', () => {
-    expect(['15:00', '06:45', '', '25:00', '9:5', '12:60'].map(parseHM)).toEqual([900, 405, null, null, null, null]);
+  it('viết ra chữ', () => {
     expect(busyText(busy([3, 5, 8], '1500-1730'))).toBe('T3, T5, CN · 15:00–17:30');
+  });
+});
+
+describe('thanh kéo khung giờ', () => {
+  const r = { start: hm('1500'), end: hm('1730') };
+  const drag = (part: 'start' | 'end' | 'both', from: string, to: string, base = r) => {
+    const x = dragRange(base, part, hm(to) - hm(from));
+    return [x.start, x.end];
+  };
+  it('nắm gần đầu nào thì kéo đầu đó, nắm giữa thì dời cả khung, bấm ngoài thì lấy đầu gần hơn', () => {
+    expect(['1455', '1510', '1615', '1725', '1740', '0800', '2000'].map(t => grabPart(r, hm(t), 20))).toEqual(['start', 'start', 'both', 'end', 'end', 'start', 'end']);
+    // khung hẹp vẫn kéo được từng đầu
+    const s = { start: 900, end: 915 };
+    expect([grabPart(s, 901, 20), grabPart(s, 914, 20)]).toEqual(['start', 'end']);
+  });
+  it('bám nấc 15 phút', () => {
+    expect(drag('start', '1500', '1337')).toEqual([hm('1330'), hm('1730')]);
+    expect(drag('end', '1730', '1824')).toEqual([hm('1500'), hm('1830')]);
+  });
+  it('hai đầu không vượt nhau, cách nhau ít nhất một nấc', () => {
+    expect(drag('start', '1500', '2100')).toEqual([hm('1715'), hm('1730')]);
+    expect(drag('end', '1730', '0700')).toEqual([hm('1500'), hm('1515')]);
+  });
+  it('dời cả khung giữ nguyên độ dài, dừng ở hai mép', () => {
+    expect(drag('both', '1600', '0900')).toEqual([hm('0800'), hm('1030')]);
+    expect(drag('both', '1600', '0000')).toEqual([SLIDER.min, SLIDER.min + 150]);
+    expect(drag('both', '1600', '2359')).toEqual([SLIDER.max - 150, SLIDER.max]);
   });
 });
 
