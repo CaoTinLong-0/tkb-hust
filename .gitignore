@@ -1,0 +1,9 @@
+node_modules/
+dist/
+# Không commit file TKB thật của trường; fixture sinh bằng script
+*.xlsx
+*.xls
+test/fixtures/out/
+test-results/
+playwright-report/
+.DS_Store
