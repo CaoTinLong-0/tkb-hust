@@ -1,5 +1,5 @@
 // Bối cảnh dùng chung giữa các phần giao diện.
-import { dayName, fmt, type ClassInfo, type Component, type Course, type Slot, type Unit } from '../data/model';
+import { dayName, fixSelection, fmt, type ClassInfo, type ComponentId, type Component, type Course, type Slot, type Unit } from '../data/model';
 import { clashes, tightWarnings, type SlotPair } from '../engine/conflict';
 import { syncPlan } from '../export/plans';
 import { loadState, saveState } from '../store';
@@ -20,6 +20,25 @@ export const ctx = {
   renderAll: () => {},
   renderGrid: () => {},
 };
+
+/** Một lựa chọn của tự xếp ("hp|prog#main+bt" -> "LT+BT") tách thành từng thành phần */
+export function splitPick(ref: string, key: string): { k: string; cid: ComponentId; u: string }[] {
+  const [k, cid] = ref.split('#');
+  if (cid !== 'main+bt') return [{ k, cid: cid as ComponentId, u: key }];
+  const [lt, bt] = key.split('+');
+  return bt ? [{ k, cid: 'main', u: lt }, { k, cid: 'bt', u: bt }] : [{ k, cid: 'main', u: lt }];
+}
+
+/** Sửa mọi lựa chọn (cả các phương án khác) cho khớp file vừa mở, vd dạng cũ "LT+BT" */
+export function fixAllSelections(): void {
+  const s = ctx.state;
+  for (const sel of [s.sel, ...(s.plans ?? []).map(p => p.sel)]) {
+    for (const key of Object.keys(sel ?? {})) {
+      const co = course(key);
+      if (co) fixSelection(co, sel[key]);
+    }
+  }
+}
 
 export const save = () => { syncPlan(ctx.state); saveState(ctx.state); };
 export const course = (key: string) => ctx.data?.courses.get(key);

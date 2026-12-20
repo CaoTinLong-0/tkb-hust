@@ -1,6 +1,6 @@
 // Giai đoạn 2: học phần, phương án lớp, thành phần, nhãn khóa / học lại, lớp đầy / hủy.
 import { describe, expect, it } from 'vitest';
-import { buildCourses, classTags, unitAllowed, type ClassInfo } from '../src/data/model';
+import { btFor, buildCourses, classTags, courseDone, fixSelection, requiredComponents, unitAllowed, type ClassInfo } from '../src/data/model';
 import { standardSheet } from './fixtures/data';
 import { roundTrip } from './helpers';
 
@@ -14,13 +14,17 @@ const unitKeys = (list: ClassInfo[], hp = list[0].hp, prog = 'CT CHUẨN') =>
   build(list).get(hp + '|' + prog)!.components.map(c => [c.id, c.units.map(u => u.key)]);
 
 describe('phương án lớp', () => {
-  it('1 lớp LT có 3 lớp BT kèm -> 3 phương án LT + BT', () => {
-    expect(unitKeys([
+  it('1 lớp LT có 3 lớp BT kèm -> thành phần lý thuyết và bài tập chọn riêng', () => {
+    const list = [
       cls({ id: '1', kem: '1', hp: 'IT1', type: 'LT' }),
       cls({ id: '2', kem: '1', hp: 'IT1', type: 'BT' }),
       cls({ id: '3', kem: '1', hp: 'IT1', type: 'BT' }),
       cls({ id: '4', kem: '1', hp: 'IT1', type: 'BT' }),
-    ])).toEqual([['main', ['1+2', '1+3', '1+4']]]);
+    ];
+    expect(unitKeys(list)).toEqual([['main', ['1']], ['bt', ['2', '3', '4']]]);
+    const co = build(list).get('IT1|CT CHUẨN')!;
+    expect(co.components.map(c => c.label)).toEqual(['Lớp lý thuyết', 'Lớp bài tập']);
+    expect(co.components[1].units.map(u => u.parent)).toEqual(['1', '1', '1']);
   });
 
   it('lớp LT+BT gộp -> 1 phương án', () => {
@@ -31,7 +35,35 @@ describe('phương án lớp', () => {
     expect(unitKeys([
       cls({ id: '1', hp: 'IT2', type: 'LT' }), cls({ id: '2', kem: '1', hp: 'IT2', type: 'BT' }),
       cls({ id: '5', hp: 'IT2', type: 'LT' }), cls({ id: '6', kem: '5', hp: 'IT2', type: 'BT' }), cls({ id: '7', kem: '5', hp: 'IT2', type: 'BT' }),
-    ])).toEqual([['main', ['1+2', '5+6', '5+7']]]);
+    ])).toEqual([['main', ['1', '5']], ['bt', ['2', '6', '7']]]);
+  });
+
+  it('lớp bài tập chỉ đi với đúng lớp lý thuyết; LT không có BT thì không bắt chọn BT', () => {
+    const co = build([
+      cls({ id: '1', hp: 'IT5', type: 'LT' }), cls({ id: '2', kem: '1', hp: 'IT5', type: 'BT' }),
+      cls({ id: '5', hp: 'IT5', type: 'LT' }), cls({ id: '6', kem: '5', hp: 'IT5', type: 'BT' }), cls({ id: '7', kem: '5', hp: 'IT5', type: 'BT' }),
+      cls({ id: '9', hp: 'IT5', type: 'LT+BT' }),
+    ]).get('IT5|CT CHUẨN')!;
+    const bt = co.components.find(c => c.id === 'bt')!;
+    expect(btFor(bt, '5').map(u => u.key)).toEqual(['6', '7']);
+    expect(btFor(bt, '9')).toEqual([]);
+    expect(btFor(bt).length).toBe(3);
+    expect(requiredComponents(co, {}).map(c => c.id)).toEqual(['main', 'bt']);
+    expect(requiredComponents(co, { main: '9' }).map(c => c.id)).toEqual(['main']);
+    expect([courseDone(co, { main: '9' }), courseDone(co, { main: '5' }), courseDone(co, { main: '5', bt: '6' })]).toEqual([true, false, true]);
+  });
+
+  it('sửa lựa chọn: dạng cũ "LT+BT" -> tách; BT không kèm LT đã chọn -> bỏ', () => {
+    const co = build([
+      cls({ id: '1', hp: 'IT6', type: 'LT' }), cls({ id: '2', kem: '1', hp: 'IT6', type: 'BT' }),
+      cls({ id: '5', hp: 'IT6', type: 'LT' }), cls({ id: '6', kem: '5', hp: 'IT6', type: 'BT' }),
+    ]).get('IT6|CT CHUẨN')!;
+    const a: { main?: string; bt?: string } = { main: '1+2' };
+    fixSelection(co, a);
+    expect(a).toEqual({ main: '1', bt: '2' });
+    const b = { main: '5', bt: '2' };
+    fixSelection(co, b);
+    expect(b).toEqual({ main: '5' });
   });
 
   it('môn có thí nghiệm -> 2 thành phần chọn riêng', () => {
@@ -45,7 +77,7 @@ describe('phương án lớp', () => {
     expect(unitKeys([
       cls({ id: '30', hp: 'PH2', type: 'LT' }), cls({ id: '31', kem: '30', hp: 'PH2', type: 'BT' }),
       cls({ id: '32', kem: '30', hp: 'PH2', type: 'TN' }),
-    ])).toEqual([['main', ['30+31']], ['tn', ['32']]]);
+    ])).toEqual([['main', ['30']], ['bt', ['31']], ['tn', ['32']]]);
   });
 
   it('môn chỉ có lớp TN -> coi là lớp chính', () => {
@@ -71,17 +103,17 @@ describe('phương án lớp', () => {
     expect([u1.cancelled, u3.cancelled]).toEqual([false, true]);
   });
 
-  it('phương án đầy khi lớp BT kèm đầy dù lớp LT còn chỗ', () => {
-    const [u] = build([cls({ id: '80', hp: 'X2', type: 'LT', dk: 10, max: 100 }), cls({ id: '81', kem: '80', hp: 'X2', type: 'BT', dk: 40, max: 40 })])
-      .get('X2|CT CHUẨN')!.components[0].units;
-    expect(u.full).toBe(true);
+  it('lớp BT đầy không làm lớp LT bị coi là đầy (chọn riêng)', () => {
+    const [main, bt] = build([cls({ id: '80', hp: 'X2', type: 'LT', dk: 10, max: 100 }), cls({ id: '81', kem: '80', hp: 'X2', type: 'BT', dk: 40, max: 40 })])
+      .get('X2|CT CHUẨN')!.components;
+    expect([main.units[0].full, bt.units[0].full]).toEqual([false, true]);
   });
 
   it('file mẫu: đúng số phương án, thành phần', () => {
     const r = roundTrip([{ name: 'TKB', rows: standardSheet() }]);
     const it3100 = r.courses.get('IT3100|CT CHUẨN')!;
-    expect(it3100.components.map(c => c.units.map(u => u.key))).toEqual([['160001+160002', '160001+160003', '160001+160004']]);
-    expect(it3100.components[0].units[2].full).toBe(true); // 160004 đầy 40/40
+    expect(it3100.components.map(c => c.units.map(u => u.key))).toEqual([['160001'], ['160002', '160003', '160004']]);
+    expect(it3100.components[1].units[2].full).toBe(true); // 160004 đầy 40/40
     expect(r.courses.get('PH1110|CT CHUẨN')!.components.map(c => c.id)).toEqual(['main', 'tn']);
     expect(r.courses.get('SSH1111|CT CHUẨN')!.components[0].units.map(u => [u.key, u.full, u.cancelled]))
       .toEqual([['160040', false, false], ['160041', false, false], ['160050', false, true], ['160051', true, false]]);
@@ -114,9 +146,9 @@ describe('nhãn lớp theo khóa / toàn trường / học lại', () => {
     expect(keep({ cohort: '', hideRetake: true })).toEqual(['90', '91', '92', '93', '95']);
   });
 
-  it('nhãn của phương án gộp từ cả lớp LT và BT', () => {
-    const [u] = build([cls({ id: '100', hp: 'Y2', type: 'LT', note: 'K69' }), cls({ id: '101', kem: '100', hp: 'Y2', type: 'BT', note: 'Học lại' })])
+  it('nhãn của phương án gộp từ mọi lớp trong phương án (TN kèm TN)', () => {
+    const [u] = build([cls({ id: '100', hp: 'Y2', type: 'TN', note: 'K69' }), cls({ id: '101', kem: '100', hp: 'Y2', type: 'TN', note: 'Học lại' })])
       .get('Y2|CT CHUẨN')!.components[0].units;
-    expect([u.cohorts, u.retake]).toEqual([['K69'], true]);
+    expect([u.key, u.cohorts, u.retake]).toEqual(['100+101', ['K69'], true]);
   });
 });

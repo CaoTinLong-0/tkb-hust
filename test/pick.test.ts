@@ -29,20 +29,20 @@ describe('gợi ý học phần', () => {
 
 describe('sắp xếp, lọc phương án', () => {
   const ssh = r.courses.get('SSH1111|CT CHUẨN')!.components[0].units; // 160040 CN sáng, 160041 CN chiều, 160050 T3, 160051 T5 đầy
-  const it3100 = r.courses.get('IT3100|CT CHUẨN')!.components[0].units;
+  const it3100 = r.courses.get('IT3100|CT CHUẨN')!.components[1].units; // lớp bài tập 160002, 160003, 160004
   it('theo thứ / giờ', () => {
     expect(sortUnits(ssh, 'time').map(u => u.key)).toEqual(['160050', '160051', '160040', '160041']);
   });
   it('theo số chỗ trống, lớp đầy xuống cuối', () => {
     expect(ssh.map(vacancy)).toEqual([50, 50, 50, 0]);
     expect(sortUnits(ssh, 'vacancy').map(u => u.key)).toEqual(['160040', '160041', '160050', '160051']);
-    // phương án LT+BT: lớp ít chỗ nhất quyết định (160004 đầy 40/40)
-    expect(it3100.map(vacancy)).toEqual([30, 30, 0]);
+    // 160004 đầy 40/40
+    expect(it3100.map(vacancy)).toEqual([50, 50, 0]);
   });
   it('lọc theo thứ', () => {
     expect(ssh.filter(u => unitInDays(u, [3, 5])).map(u => u.key)).toEqual(['160050', '160051']);
     expect(ssh.filter(u => unitInDays(u, [])).length).toBe(4);
-    // phương án nhiều buổi: mọi buổi phải nằm trong các thứ đã chọn
-    expect(it3100.filter(u => unitInDays(u, [2, 4])).map(u => u.key)).toEqual(['160001+160002']);
+    // 160002 học thứ 4, 160003 thứ 5, 160004 thứ 6
+    expect(it3100.filter(u => unitInDays(u, [2, 4])).map(u => u.key)).toEqual(['160002']);
   });
 });

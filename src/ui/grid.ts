@@ -1,8 +1,8 @@
 // Lưới tuần bên phải: luôn nằm trong khung nhìn (sticky), tự co giãn chiều cao theo màn hình.
-import { fmt, type Component, type Course, type UnitSlot, type Unit } from '../data/model';
+import { fmt, type Component, type ComponentId, type Course, type UnitSlot, type Unit } from '../data/model';
 import { slotsClash } from '../engine/conflict';
 import { assignLanes } from '../engine/lanes';
-import { colorOf, comp, course, ctx, DAYS, picks, save, slotText, unitOf } from './ctx';
+import { colorOf, comp, course, ctx, DAYS, picks, save, slotText, splitPick, unitOf } from './ctx';
 import { $, esc } from './dom';
 
 interface Block { s: UnitSlot; co: Course; c: Component; u: Unit; ghost: boolean; clash?: boolean; lane?: number; lanes?: number }
@@ -38,13 +38,12 @@ export function renderGrid(): void {
   }
   if (preview) {
     const co = course(preview.k), u = co && unitOf(co, preview.c, preview.u);
-    if (co && u && state.sel[preview.k]?.[preview.c as 'main' | 'tn'] !== u.key) {
+    if (co && u && state.sel[preview.k]?.[preview.c as ComponentId] !== u.key) {
       for (const s of u.slots) if (inWeek(s)) blocks.push({ s, co, c: comp(co, preview.c)!, u, ghost: true });
     }
   }
   if (ctx.trial) {
-    for (const [ref, key] of Object.entries(ctx.trial)) {
-      const [k, cid] = ref.split('#');
+    for (const { k, cid, u: key } of Object.entries(ctx.trial).flatMap(([ref, key]) => splitPick(ref, key))) {
       const co = course(k), u = co && unitOf(co, cid, key);
       if (co && u) for (const s of u.slots) if (inWeek(s)) blocks.push({ s, co, c: comp(co, cid)!, u, ghost: true });
     }

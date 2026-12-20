@@ -15,7 +15,7 @@ async function pickSome(page: Page) {
   await page.fill('#codeInput', 'IT3100 MI1114 PH1110');
   await page.click('#addForm button[type=submit]');
   for (const k of ['IT3100', 'MI1114', 'PH1110']) await page.click(`button[data-act="toggle"][data-k="${k}|CT CHUẨN"]`);
-  await page.click('[data-u="160001+160003"]');
+  await page.click('[data-u="160003"]'); // kèm lý thuyết 160001
   await page.click('[data-u="160011"]');
   await page.click('[data-u="160021"]');
 }
@@ -38,7 +38,7 @@ test('link chia sẻ khôi phục đúng lớp (kể cả khi mở link trước
   await expect(p2.locator('#msg')).toContainText('Đã mở 4 lớp từ link chia sẻ');
   await expect(p2.locator('.tab.on')).toHaveText('Được chia sẻ');
   await expect(p2.locator('.course')).toHaveCount(3);
-  await expect(p2.locator('.state.ok')).toHaveText([/160001 \+ 160003/, /160011/, /160021/]);
+  await expect(p2.locator('.state.ok')).toHaveText([/160001/, /160003/, /160011/, /160021/]);
   expect(p2.url()).not.toContain('#c=');
   // mở link khi đã có file -> phương án mới, giữ phương án cũ
   await p2.goto('http://localhost:5179/#c=160010.999999');
@@ -55,7 +55,7 @@ test('nhiều phương án: mới, nhân bản, đổi tên, so sánh, xóa, lư
   await page.click('[data-pact="dup"]');
   await expect(page.locator('.tab')).toHaveText(['A', 'A (bản sao)']);
   await expect(page.locator('.tab.on')).toHaveText('A (bản sao)');
-  await expect(page.locator('.state.ok')).toHaveCount(3);
+  await expect(page.locator('.state.ok')).toHaveCount(4);
   // đổi lớp ở bản sao, A không đổi
   await page.click('[data-u="160010"]');
   await page.click('[data-pact="rename"]');

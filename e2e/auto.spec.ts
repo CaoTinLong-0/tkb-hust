@@ -15,7 +15,7 @@ test('tự xếp: duyệt phương án, áp dụng, không trùng; giữ lớp �
   await page.fill('#codeInput', 'IT3100 MI1114 SSH1111 PH1110');
   await page.click('#addForm button[type=submit]');
   await page.click('button[data-act="toggle"][data-k="IT3100|CT CHUẨN"]');
-  await page.click('[data-u="160001+160003"]'); // chọn tay, phải giữ nguyên
+  await page.click('[data-u="160003"]'); // chọn tay (kèm lý thuyết 160001), phải giữ nguyên
   await page.click('#autoBtn');
   await expect(page.locator('#autoTitle')).toHaveText(/^Phương án 1\/\d+$/);
   await expect(page.locator('#autoStats')).toContainText('ngày lên trường');
@@ -37,7 +37,7 @@ test('tự xếp: duyệt phương án, áp dụng, không trùng; giữ lớp �
   await expect(page.locator('.blk.ghost')).toHaveCount(0);
   await expect(page.locator('.state.warn')).toHaveCount(0); // đủ lớp, không trùng
   await expect(page.locator('#clashStat b')).toHaveText('0');
-  await expect(page.locator('#c-IT3100\\|CT\\ CHUẨN .state.ok')).toContainText('160001 + 160003');
+  await expect(page.locator('#c-IT3100\\|CT\\ CHUẨN .state.ok')).toHaveText([/160001/, /160003/]);
   expect((await page.locator('.blk:not(.ghost)').allTextContents()).sort()).toEqual(first.concat(
     await page.locator('.blk:not(.ghost)', { hasText: 'IT3100' }).allTextContents()).sort());
 });

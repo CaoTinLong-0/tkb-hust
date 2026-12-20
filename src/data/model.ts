@@ -34,7 +34,7 @@ export interface ClassInfo {
   slots: Slot[];
 }
 
-/** Một phương án chọn: 1 lớp, hoặc lớp cha + 1 lớp kèm. */
+/** Một phương án chọn: thường là 1 lớp (lớp TN kèm TN thì gồm lớp cha + lớp kèm). */
 export interface Unit {
   key: string;
   classes: ClassInfo[];
@@ -47,11 +47,13 @@ export interface Unit {
   forAll: boolean;
   /** lớp học lại / cải thiện */
   retake: boolean;
+  /** lớp bài tập: mã lớp lý thuyết mà nó đi kèm (phải chọn cùng); rỗng nếu không */
+  parent: string;
 }
 
-export type ComponentId = 'main' | 'tn';
+export type ComponentId = 'main' | 'bt' | 'tn';
 
-/** Một thành phần cần chọn của học phần (lớp học, lớp thí nghiệm). */
+/** Một thành phần cần chọn của học phần (lớp học / lý thuyết, lớp bài tập, lớp thí nghiệm). */
 export interface Component {
   id: ComponentId;
   label: string;
@@ -100,7 +102,7 @@ export function classTags(note: string): ClassTags {
   return { cohorts, all: n.includes('toantruong'), retake: n.includes('hoclai') };
 }
 
-export function makeUnit(cls: ClassInfo[]): Unit {
+export function makeUnit(cls: ClassInfo[], parent = ''): Unit {
   const tags = cls.map(c => classTags(c.note));
   return {
     key: cls.map(c => c.id).join('+'),
@@ -111,6 +113,7 @@ export function makeUnit(cls: ClassInfo[]): Unit {
     cohorts: [...new Set(tags.flatMap(t => t.cohorts))].sort(),
     forAll: tags.some(t => t.all),
     retake: tags.some(t => t.retake),
+    parent,
   };
 }
 
@@ -125,8 +128,9 @@ export const unitAllowed = (u: Unit, f: UnitFilter): boolean =>
   !(f.hideRetake && u.retake) && (!f.cohort || u.forAll || !u.cohorts.length || u.cohorts.includes(f.cohort));
 
 /**
- * Gom lớp thành học phần (theo Mã_HP + Mã_QL). Mỗi học phần có các thành phần cần chọn
- * (lớp chính, lớp thí nghiệm); mỗi phương án là 1 lớp, hoặc lớp LT + 1 lớp BT kèm theo.
+ * Gom lớp thành học phần (theo Mã_HP + Mã_QL). Mỗi học phần có các thành phần cần chọn:
+ * lớp học (lý thuyết, hoặc lớp gộp LT+BT), lớp bài tập (có Mã_lớp_kèm trỏ tới lớp lý thuyết,
+ * phải chọn lớp kèm đúng lớp lý thuyết đã chọn) và lớp thí nghiệm.
  */
 export function buildCourses(classes: Map<string, ClassInfo>): Map<string, Course> {
   const byKey = new Map<string, Course>();
@@ -145,27 +149,68 @@ export function buildCourses(classes: Map<string, ClassInfo>): Map<string, Cours
     co.classes.sort((a, b) => a.id.localeCompare(b.id));
     const ids = new Set(co.classes.map(c => c.id));
     const byId = new Map(co.classes.map(c => [c.id, c]));
-    // lớp con: Mã_lớp_kèm trỏ tới lớp khác cùng học phần; lớp TN luôn là thành phần riêng
-    // (trừ khi lớp cha cũng là TN) nên không ghép vào lớp LT dù có Mã_lớp_kèm
-    const isChild = (c: ClassInfo) => !!c.kem && c.kem !== c.id && ids.has(c.kem) && (!isTN(c) || isTN(byId.get(c.kem)!));
-    const comps: Record<ComponentId, Unit[]> = { main: [], tn: [] };
-    for (const p of co.classes) {
-      if (isChild(p)) continue;
-      const kids = co.classes.filter(c => c !== p && isChild(c) && c.kem === p.id);
-      const comp: ComponentId = isTN(p) ? 'tn' : 'main';
-      if (kids.length) for (const k of kids) comps[comp].push(makeUnit([p, k]));
-      else comps[comp].push(makeUnit([p]));
+    const hasParent = (c: ClassInfo) => !!c.kem && c.kem !== c.id && ids.has(c.kem);
+    const comps: Record<ComponentId, Unit[]> = { main: [], bt: [], tn: [] };
+    for (const c of co.classes) {
+      if (isTN(c)) {
+        // lớp TN kèm lớp TN khác: ghép thành một phương án; TN kèm lớp LT vẫn là thành phần riêng
+        if (hasParent(c) && isTN(byId.get(c.kem)!)) continue;
+        const kids = co.classes.filter(k => k !== c && isTN(k) && k.kem === c.id);
+        if (kids.length) for (const k of kids) comps.tn.push(makeUnit([c, k]));
+        else comps.tn.push(makeUnit([c]));
+      } else if (hasParent(c) && !isTN(byId.get(c.kem)!)) {
+        comps.bt.push(makeUnit([c], c.kem)); // lớp bài tập kèm lớp lý thuyết
+      } else {
+        comps.main.push(makeUnit([c]));
+      }
     }
     // Nếu môn chỉ có lớp TN thì coi đó là lớp chính
-    if (!comps.main.length && comps.tn.length) {
+    if (!comps.main.length && !comps.bt.length && comps.tn.length) {
       comps.main = comps.tn;
       comps.tn = [];
     }
     co.components = [];
-    if (comps.main.length) co.components.push({ id: 'main', label: 'Lớp học', units: comps.main });
+    if (comps.main.length) co.components.push({ id: 'main', label: comps.bt.length ? 'Lớp lý thuyết' : 'Lớp học', units: comps.main });
+    if (comps.bt.length) co.components.push({ id: 'bt', label: 'Lớp bài tập', units: comps.bt });
     if (comps.tn.length) co.components.push({ id: 'tn', label: 'Lớp thí nghiệm', units: comps.tn });
   }
   return byKey;
+}
+
+export type Selection = Partial<Record<ComponentId, string>>;
+
+/** Lớp bài tập đi kèm được lớp lý thuyết `mainKey` (mainKey rỗng = chưa chọn lý thuyết: mọi lớp) */
+export const btFor = (bt: Component, mainKey?: string): Unit[] => (mainKey ? bt.units.filter(u => u.parent === mainKey) : bt.units);
+
+/**
+ * Thành phần cần chọn của môn với lựa chọn hiện tại: bỏ "Lớp bài tập" khi lớp lý thuyết
+ * đã chọn không có lớp bài tập kèm.
+ */
+export function requiredComponents(co: Course, sel: Selection = {}): Component[] {
+  return co.components.filter(c => c.id !== 'bt' || !sel.main || btFor(c, sel.main).length > 0);
+}
+
+/** Môn đã chọn đủ lớp? */
+export const courseDone = (co: Course, sel: Selection = {}): boolean => requiredComponents(co, sel).every(c => !!sel[c.id]);
+
+/**
+ * Sửa lựa chọn cho khớp file: chuyển dạng cũ "LT+BT" (khi bài tập còn ghép vào lớp lý thuyết)
+ * sang main = LT, bt = BT; bỏ lớp bài tập không kèm lớp lý thuyết đã chọn.
+ */
+export function fixSelection(co: Course, sel: Selection): void {
+  const main = co.components.find(c => c.id === 'main');
+  const bt = co.components.find(c => c.id === 'bt');
+  if (sel.main && main && !main.units.some(u => u.key === sel.main) && sel.main.includes('+')) {
+    const [a, b] = sel.main.split('+');
+    if (main.units.some(u => u.key === a)) {
+      sel.main = a;
+      if (bt?.units.some(u => u.key === b && u.parent === a)) sel.bt = b;
+    }
+  }
+  if (sel.bt && bt) {
+    const u = bt.units.find(x => x.key === sel.bt);
+    if (u && sel.main && u.parent !== sel.main) delete sel.bt;
+  }
 }
 
 export const fmt = (m: number): string =>

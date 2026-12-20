@@ -1,5 +1,5 @@
 // Thanh phương án A / B / C…: chuyển, thêm, nhân bản, đổi tên, xóa, so sánh nhanh.
-import type { Course, Unit } from '../data/model';
+import { courseDone, type Course, type Unit } from '../data/model';
 import { unitsClash } from '../engine/conflict';
 import { scheduleStats } from '../engine/search';
 import { addPlan, duplicatePlan, removePlan, renamePlan, switchPlan, syncPlan, type PlanData } from '../export/plans';
@@ -32,7 +32,7 @@ function compareHtml(): string {
   const rows = s.plans.map((p, i) => {
     const { cos, units } = unitsOfPlan(p);
     const cr = cos.reduce((n, c) => n + (c.credits || 0), 0);
-    const done = cos.filter(co => co.components.every(c => p.sel[co.key]?.[c.id])).length;
+    const done = cos.filter(co => courseDone(co, p.sel[co.key])).length;
     let clash = 0;
     for (let a = 0; a < units.length; a++) for (let b = a + 1; b < units.length; b++) if (unitsClash(units[a], units[b])) clash++;
     const st = units.length ? scheduleStats(units) : { days: 0, gapMin: 0, early: 0, evening: 0, full: 0 };

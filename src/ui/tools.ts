@@ -1,4 +1,5 @@
 // Bảng lớp đã chọn, buổi muốn nghỉ, và các nút công cụ (tự xếp, bỏ chọn, sao chép, in).
+import type { ComponentId } from '../data/model';
 import { closeAuto } from './auto';
 import { ctx, DAYS, off, picks, save, slotText } from './ctx';
 import { $, esc } from './dom';
@@ -35,7 +36,7 @@ export function initTools(): void {
   $('clearBtn').addEventListener('click', () => {
     closeAuto();
     for (const key of Object.keys(s.sel)) {
-      for (const cid of Object.keys(s.sel[key]) as ('main' | 'tn')[]) if (!s.locks[key]?.[cid]) delete s.sel[key][cid];
+      for (const cid of Object.keys(s.sel[key]) as ComponentId[]) if (!s.locks[key]?.[cid]) delete s.sel[key][cid];
     }
     const kept = Object.values(s.locks).reduce((n, l) => n + Object.values(l).filter(Boolean).length, 0);
     say(kept ? `Đã bỏ chọn; giữ ${kept} lớp đang khóa.` : '');

@@ -19,7 +19,7 @@ describe('link chia sẻ', () => {
     const r = roundTrip([{ name: 'TKB', rows: standardSheet() }]);
     const res = restoreFromIds(['160001', '160003', '160010', '160021', '999999'], r.courses.values());
     expect(res.courses.sort()).toEqual(['MI1114|CT CHUẨN', 'IT3100|CT CHUẨN', 'PH1110|CT CHUẨN'].sort());
-    expect(res.sel['IT3100|CT CHUẨN']).toEqual({ main: '160001+160003' });
+    expect(res.sel['IT3100|CT CHUẨN']).toEqual({ main: '160001', bt: '160003' });
     expect(res.sel['MI1114|CT CHUẨN']).toEqual({ main: '160010' });
     expect(res.sel['PH1110|CT CHUẨN']).toEqual({ tn: '160021' });
     expect(res.missing).toEqual(['999999']);

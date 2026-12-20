@@ -1,12 +1,13 @@
 // Tự xếp: chạy tìm kiếm trong worker, duyệt các phương án (Trước / Sau), Áp dụng hoặc Hủy.
-import { unitAllowed, type ComponentId } from '../data/model';
+import { btFor, makeUnit, requiredComponents, unitAllowed, type ComponentId, type Unit } from '../data/model';
 import { runSearch, type SearchJob } from '../engine/run-search';
 import type { Blocked, FixedPick, Prefs, SearchGroup, Solution } from '../engine/search';
-import { course, ctx, picks, save } from './ctx';
+import { course, ctx, picks, save, splitPick } from './ctx';
 import { $, esc } from './dom';
 import { say } from './msg';
 
 let job: SearchJob | null = null;
+const label = (hp: string, cid: ComponentId) => hp + (cid === 'tn' ? ' (TN)' : cid === 'bt' ? ' (BT)' : '');
 let sols: Solution[] = [];
 let at = 0;
 
@@ -67,14 +68,32 @@ function start(): void {
   if (!ctx.data || !s.courses.length) return say('Thêm môn trước khi tự xếp.');
   closeAuto();
   const list = picks();
-  const fixed: FixedPick[] = list.map(p => ({ ref: p.co.key + '#' + p.c.id, label: p.co.hp + (p.c.id === 'tn' ? ' (TN)' : ''), u: p.u }));
+  const fixed: FixedPick[] = list.map(p => ({ ref: p.co.key + '#' + p.c.id, label: label(p.co.hp, p.c.id), u: p.u }));
   const groups: SearchGroup[] = [];
   for (const key of s.courses) {
     const co = course(key);
     if (!co) continue;
-    for (const c of co.components) {
-      if (list.some(p => p.co.key === key && p.c.id === c.id)) continue;
-      groups.push({ ref: key + '#' + c.id, label: co.hp + (c.id === 'tn' ? ' (TN)' : ''), units: c.units.filter(u => unitAllowed(u, s)) });
+    const sel = s.sel[key] ?? {};
+    const ok = (u: Unit) => unitAllowed(u, s);
+    const bt = co.components.find(c => c.id === 'bt');
+    for (const c of requiredComponents(co, sel)) {
+      if (sel[c.id] && list.some(p => p.co.key === key && p.c.id === c.id)) continue;
+      if (c.id === 'main' && bt && !sel.bt) {
+        // chưa chọn cả lý thuyết lẫn bài tập: xếp theo cặp (LT, BT kèm nó); LT không có BT thì đứng một mình
+        const units = c.units.filter(ok).flatMap(lt => {
+          const kids = btFor(bt, lt.key);
+          return kids.length ? kids.filter(ok).map(k => makeUnit([...lt.classes, ...k.classes])) : [lt];
+        });
+        groups.push({ ref: key + '#main+bt', label: co.hp, units });
+      } else if (c.id === 'main' && sel.bt) {
+        const parent = bt?.units.find(u => u.key === sel.bt)?.parent;
+        groups.push({ ref: key + '#main', label: label(co.hp, 'main'), units: c.units.filter(u => ok(u) && (!parent || u.key === parent)) });
+      } else if (c.id === 'bt') {
+        if (!sel.main) continue; // đã xếp cùng lớp lý thuyết ở trên
+        groups.push({ ref: key + '#bt', label: label(co.hp, 'bt'), units: btFor(c, sel.main).filter(ok) });
+      } else {
+        groups.push({ ref: key + '#' + c.id, label: label(co.hp, c.id), units: c.units.filter(ok) });
+      }
     }
   }
   if (!groups.length) return say('Tất cả môn đã có lớp. Bỏ chọn môn nào muốn xếp lại (lớp đã khóa sẽ giữ nguyên) rồi bấm lại.');
@@ -112,10 +131,7 @@ function start(): void {
 function apply(): void {
   const s = sols[at];
   if (!s) return;
-  for (const [ref, key] of Object.entries(s.pick)) {
-    const [k, cid] = ref.split('#');
-    (ctx.state.sel[k] ||= {})[cid as ComponentId] = key;
-  }
+  for (const { k, cid, u } of Object.entries(s.pick).flatMap(([ref, key]) => splitPick(ref, key))) (ctx.state.sel[k] ||= {})[cid] = u;
   const n = Object.keys(s.pick).length;
   closeAuto();
   say(`Đã áp dụng phương án: xếp ${n} lớp.`);

@@ -102,7 +102,7 @@ describe('file khó: tiêu đề lệch, 2 sheet (1 sheet rác), cột đổi t�
     expect(r.classes.get('180002')!.kem).toBe('180001');
     expect(r.classes.get('180001')!.name).toBe('Cơ sở dữ liệu');
     const it4000 = r.courses.get('IT4000|CT CHUẨN')!;
-    expect(it4000.components[0].units.map(u => u.key)).toEqual(['180001+180002', '180001+180003']);
+    expect(it4000.components.map(c => c.units.map(u => u.key))).toEqual([['180001'], ['180002', '180003']]);
   });
 });
 
@@ -115,7 +115,7 @@ describe('tên cột lạ hoàn toàn: đoán mọi cột theo nội dung', () =
     expect(slotsOf(r, '160021')).toEqual([{ day: 7, start: hm(6, 45), end: hm(10, 5), weeks: [3, 5, 7] }]);
     expect(r.classes.get('160002')!.kem).toBe('160001');
     expect(r.classes.get('170001')!.prog).toBe('ELITECH');
-    expect(r.courses.get('IT3100|CT CHUẨN')!.components[0].units).toHaveLength(3);
+    expect(r.courses.get('IT3100|CT CHUẨN')!.components[1].units).toHaveLength(3);
   });
 });
 

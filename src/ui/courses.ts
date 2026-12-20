@@ -1,5 +1,5 @@
 // Cột trái: chương trình, thêm môn, danh sách môn và các phương án lớp.
-import { unitAllowed, type ComponentId, type Course } from '../data/model';
+import { btFor, courseDone, fixSelection, requiredComponents, unitAllowed, type ComponentId, type Course } from '../data/model';
 import { unitHitsOff, unitsClash } from '../engine/conflict';
 import { sortUnits, unitInDays, vacancy } from '../engine/pick';
 import { clashesWith, clashText, colorOf, course, ctx, DAYS, off, picks, save, slotText, unitOf, warningsWith, type Pick } from './ctx';
@@ -60,7 +60,7 @@ export function renderSum(): void {
   const s = ctx.state;
   const cos = s.courses.map(course).filter((c): c is Course => !!c);
   const cr = cos.reduce((n, c) => n + (c.credits || 0), 0);
-  const done = cos.filter(co => co.components.every(c => s.sel[co.key]?.[c.id])).length;
+  const done = cos.filter(co => courseDone(co, s.sel[co.key])).length;
   const clash = clashCount();
   $('sum').innerHTML = cos.length
     ? `<div class="stat"><b>${cr}</b><span>tín chỉ</span></div><div class="stat"><b>${cos.length}</b><span>môn</span></div>` +
@@ -79,7 +79,7 @@ export function renderCourses(): void {
       return `<article class="course missing"><div class="course-head"><span class="bar"></span><div><h3>${esc(key.split('|')[0])}</h3><div class="meta">Không có trong file hiện tại.</div></div><div class="btns"><button class="small ghost" data-act="del" data-k="${esc(key)}">Xóa</button></div></div></article>`;
     }
     const sel = s.sel[key] || {};
-    const states = co.components.map(c => {
+    const states = requiredComponents(co, sel).map(c => {
       const id = sel[c.id];
       const u = id ? unitOf(co, c.id, id) : undefined;
       if (!u) return `<span class="state warn">${esc(c.label)}: chưa chọn</span>`;
@@ -137,13 +137,19 @@ function renderPickers(co: Course, list: Pick[], offS: Set<string>): string {
     ${renderFilters()}
     ${co.components.map(c => {
       let otherCohort = 0, filtered = 0;
-      const rows = sortUnits(c.units, s.sortBy).map(u => {
+      const isBT = c.id === 'bt';
+      if (isBT && !requiredComponents(co, sel).includes(c)) {
+        return `<div class="comp"><h4>${esc(c.label)}</h4><div class="empty">Lớp lý thuyết ${esc(sel.main ?? '')} không có lớp bài tập kèm.</div></div>`;
+      }
+      const pool = isBT ? btFor(c, sel.main) : c.units;
+      const rows = sortUnits(pool, s.sortBy).map(u => {
         const on = sel[c.id] === u.key;
         const cl = clashesWith(co, c.id, u, list);
         const hitsOff = unitHitsOff(u, offS);
         if (!on && !unitAllowed(u, s)) { otherCohort++; return ''; }
         if (!on && ((s.hideClash && cl.length) || (s.hideFull && (u.full || u.cancelled)) || (s.hideOff && hitsOff) || !unitInDays(u, s.days))) { filtered++; return ''; }
         const tags: string[] = [];
+        if (u.parent) tags.push(`<span class="tag kem" title="Lớp bài tập này đi kèm lớp lý thuyết ${esc(u.parent)}">kèm LT ${esc(u.parent)}</span>`);
         for (const k of u.cohorts) tags.push(`<span class="tag cohort">${esc(k)}</span>`);
         if (u.forAll) tags.push('<span class="tag cohort">Toàn trường</span>');
         if (u.retake) tags.push('<span class="tag cohort">Học lại</span>');
@@ -168,8 +174,9 @@ function renderPickers(co: Course, list: Pick[], offS: Set<string>): string {
       if (otherCohort) hidden.push(`${otherCohort} lớp ${s.cohort ? 'khóa khác' : ''}${s.cohort && s.hideRetake ? ' / ' : ''}${s.hideRetake ? 'học lại' : ''}`);
       if (filtered) hidden.push(`${filtered} lớp theo bộ lọc`);
       const hiddenNote = hidden.length ? ` <small>(ẩn ${hidden.join(', ')})</small>` : '';
-      return `<div class="comp"><h4>${esc(c.label)} · ${c.units.length} phương án${hiddenNote}${sel[c.id] ? ` · <a href="#" data-act="unpick" data-k="${esc(co.key)}" data-c="${c.id}">bỏ chọn</a>` : ''}</h4>
-        <div class="units">${rows || '<div class="empty">Không còn lớp nào sau khi lọc.</div>'}</div></div>`;
+      const btNote = isBT ? `<p class="comp-note">${sel.main ? `Chỉ hiện lớp bài tập kèm lớp lý thuyết <b>${esc(sel.main)}</b>.` : 'Chưa chọn lớp lý thuyết: chọn một lớp bài tập sẽ tự chọn lớp lý thuyết đi kèm.'}</p>` : '';
+      return `<div class="comp"><h4>${esc(c.label)} · ${pool.length} phương án${hiddenNote}${sel[c.id] ? ` · <a href="#" data-act="unpick" data-k="${esc(co.key)}" data-c="${c.id}">bỏ chọn</a>` : ''}</h4>
+        ${btNote}<div class="units">${rows || '<div class="empty">Không còn lớp nào sau khi lọc.</div>'}</div></div>`;
     }).join('')}
   </div>`;
 }
@@ -203,6 +210,14 @@ export function collapseAll(): void {
   ctx.state.open = {};
   ctx.preview = null;
   ctx.renderAll();
+}
+
+/** Bỏ chọn một thành phần; bỏ lớp lý thuyết thì bỏ luôn lớp bài tập kèm nó */
+function unpick(key: string, cid: ComponentId): void {
+  const s = ctx.state;
+  delete s.sel[key]?.[cid];
+  delete s.locks[key]?.[cid];
+  if (cid === 'main' && s.sel[key]?.bt) { delete s.sel[key].bt; delete s.locks[key]?.bt; }
 }
 
 /** Giữ nguyên vị trí cuộn khi vẽ lại */
@@ -265,10 +280,23 @@ export function initCourses(): void {
     if (act === 'pick' || act === 'unpick' || act === 'del') closeAuto();
     if (act === 'pick') {
       const sel = s.sel[key] || (s.sel[key] = {});
-      if (sel[cid] === b.dataset.u) { delete sel[cid]; delete s.locks[key]?.[cid]; } else sel[cid] = b.dataset.u;
+      const co = course(key);
+      if (sel[cid] === b.dataset.u) unpick(key, cid);
+      else {
+        sel[cid] = b.dataset.u;
+        if (co && cid === 'bt') {
+          // chọn lớp bài tập -> chọn luôn lớp lý thuyết mà nó đi kèm
+          const u = co.components.find(c => c.id === 'bt')?.units.find(x => x.key === b.dataset.u);
+          if (u?.parent && sel.main !== u.parent) {
+            sel.main = u.parent;
+            say(`Đã chọn kèm lớp lý thuyết ${u.parent} của lớp bài tập ${u.key}.`);
+          }
+        }
+        if (co) fixSelection(co, sel); // đổi lớp lý thuyết -> bỏ lớp bài tập không còn kèm
+      }
       ctx.preview = null;
     }
-    if (act === 'unpick') { e.preventDefault(); delete s.sel[key]?.[cid]; delete s.locks[key]?.[cid]; }
+    if (act === 'unpick') { e.preventDefault(); unpick(key, cid); }
     if (act === 'lock') {
       const l = s.locks[key] || (s.locks[key] = {});
       if (l[cid]) delete l[cid]; else l[cid] = true;

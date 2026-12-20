@@ -11,12 +11,23 @@ test.beforeEach(async ({ page }) => {
   await page.selectOption('#progSel', 'CT CHUẨN');
 });
 
-test('phương án LT + BT và lớp thí nghiệm riêng', async ({ page }) => {
+test('lớp lý thuyết, bài tập và thí nghiệm chọn riêng; bài tập phải kèm đúng lý thuyết', async ({ page }) => {
   await page.fill('#codeInput', 'IT3100 PH1110');
   await page.click('#addForm button[type=submit]');
   await page.click('button[data-act="toggle"][data-k="IT3100|CT CHUẨN"]');
   const it = page.locator('#c-IT3100\\|CT\\ CHUẨN');
-  await expect(it.locator('.unit .id')).toHaveText(['160001 + 160002', '160001 + 160003', '160001 + 160004']);
+  await expect(it.locator('.comp h4')).toHaveText([/Lớp lý thuyết · 1 phương án/, /Lớp bài tập · 3 phương án/]);
+  await expect(it.locator('.unit .id')).toHaveText(['160001', '160002', '160003', '160004']);
+  await expect(it.locator('.unit[data-c="bt"] .tag.kem').first()).toHaveText('kèm LT 160001');
+  // chọn bài tập trước -> tự chọn lý thuyết đi kèm; đủ lớp khi có cả hai
+  await it.locator('[data-u="160003"]').click();
+  await expect(it.locator('.state.ok')).toHaveText([/Lớp lý thuyết: 160001/, /Lớp bài tập: 160003/]);
+  await expect(it.locator('.comp-note')).toContainText('kèm lớp lý thuyết 160001');
+  // bỏ lý thuyết thì bỏ luôn bài tập
+  await it.locator('[data-u="160001"]').click();
+  await expect(it.locator('.state.warn')).toHaveCount(2);
+  await it.locator('[data-u="160001"]').click();
+  await expect(it.locator('.state')).toHaveText([/160001/, /Lớp bài tập: chưa chọn/]);
   await page.click('button[data-act="toggle"][data-k="PH1110|CT CHUẨN"]');
   const ph = page.locator('#c-PH1110\\|CT\\ CHUẨN');
   await expect(ph.locator('.comp h4')).toHaveText([/Lớp học · 1 phương án/, /Lớp thí nghiệm · 2 phương án/]);
@@ -25,6 +36,8 @@ test('phương án LT + BT và lớp thí nghiệm riêng', async ({ page }) => 
   await expect(page.locator('#sum')).toContainText('0/2');
   await ph.locator('[data-u="160021"]').click();
   await expect(page.locator('#sum')).toContainText('1/2');
+  await it.locator('[data-u="160002"]').click();
+  await expect(page.locator('#sum')).toContainText('2/2');
 });
 
 test('lọc theo khóa, ẩn lớp học lại, ẩn lớp đầy / hủy', async ({ page }) => {
@@ -70,4 +83,25 @@ test('tự xếp không chọn lớp của khóa khác', async ({ page }) => {
   await page.click('#autoApply');
   await expect(page.locator('.state.ok')).toHaveCount(1);
   await expect(page.locator('.state')).not.toContainText('160040');
+});
+
+test('lựa chọn cũ dạng "LT+BT" được tách thành lý thuyết + bài tập', async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage.setItem('tkb-tu-chon:v1', JSON.stringify({ prog: 'CT CHUẨN', courses: ['IT3100|CT CHUẨN'], sel: { 'IT3100|CT CHUẨN': { main: '160001+160003' } } }));
+  });
+  await page.reload();
+  await page.setInputFiles('#fileInput', fixture('standard.xlsx'));
+  await expect(page.locator('#fileInfo')).toContainText('16 lớp');
+  await expect(page.locator('.state.ok')).toHaveText([/Lớp lý thuyết: 160001/, /Lớp bài tập: 160003/]);
+});
+
+test('tự xếp chọn cả lý thuyết và bài tập kèm đúng', async ({ page }) => {
+  await page.fill('#codeInput', 'IT3100 MI1114');
+  await page.click('#addForm button[type=submit]');
+  await page.click('#autoBtn');
+  await expect(page.locator('#autoTitle')).toContainText('Phương án 1/');
+  await page.click('#autoApply');
+  const it = page.locator('#c-IT3100\\|CT\\ CHUẨN');
+  await expect(it.locator('.state.ok')).toHaveText([/Lớp lý thuyết: 160001/, /Lớp bài tập: 16000[234]/]);
+  await expect(page.locator('.state.warn')).toHaveCount(0);
 });

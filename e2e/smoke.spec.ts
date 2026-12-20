@@ -24,8 +24,9 @@ test('mở file, thêm môn, chọn lớp, xem trước, nhớ sau khi tải l�
   await openAll(page);
   await expect(page.locator('.pickers')).toHaveCount(2);
 
-  // chọn IT3100: LT 160001 + BT 160002 (T2 sáng, T4 sáng)
-  await page.click('[data-u="160001+160002"]');
+  // chọn IT3100: bấm lớp bài tập 160002 (T4 sáng) -> tự chọn lớp lý thuyết 160001 (T2 sáng)
+  await page.click('[data-u="160002"]');
+  await expect(page.locator('#msg')).toContainText('Đã chọn kèm lớp lý thuyết 160001');
   await expect(page.locator('.blk:not(.ghost)')).toHaveCount(2);
 
   // rê lên lớp MI1114 160011 -> khung xem trước nét đứt
@@ -34,16 +35,16 @@ test('mở file, thêm môn, chọn lớp, xem trước, nhớ sau khi tải l�
 
   // chọn 160010 (T3, T5 sáng) không trùng; đổi IT3100 sang BT 160003 (T5 chiều) vẫn không trùng
   await page.click('[data-u="160010"]');
-  await expect(page.locator('.unit.on')).toHaveCount(2);
+  await expect(page.locator('.unit.on')).toHaveCount(3);
   await expect(page.locator('.blk.clash')).toHaveCount(0);
 
-  // chọn MI1114 160011 (T2 chiều, T4 chiều) không trùng với IT3100 160001+160002
+  // chọn MI1114 160011 (T2 chiều, T4 chiều) không trùng với IT3100 160001, 160002
   await page.click('[data-u="160011"]');
   await expect(page.locator('.state.warn')).toHaveCount(0);
 
   await page.reload();
   await expect(page.locator('#fileInfo')).toContainText('16 lớp');
-  await expect(page.locator('.unit.on')).toHaveCount(2);
+  await expect(page.locator('.unit.on')).toHaveCount(3); // LT 160001, BT 160002, MI1114 160011
   await expect(page.locator('.blk:not(.ghost)')).toHaveCount(4);
 });
 

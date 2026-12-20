@@ -1,5 +1,5 @@
 import './style.css';
-import { ctx, save } from './ui/ctx';
+import { ctx, fixAllSelections, save } from './ui/ctx';
 import { collapseAll, initCourses, renderCohorts, renderCourses, renderProg, renderRecent, renderSum } from './ui/courses';
 import { closeSuggest, initSuggest } from './ui/suggest';
 import { initAuto } from './ui/auto';
@@ -36,6 +36,7 @@ initFile(() => {
   renderProg();
   renderCohorts();
   renderWeeks();
+  fixAllSelections();
   ctx.renderAll();
   applyShare();
 });

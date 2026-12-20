@@ -18,7 +18,7 @@ mỗi giai đoạn xong phải qua hết tiêu chí kiểm tra rồi mới commi
   ```
   src/
     data/parse.ts        đọc workbook -> danh sách lớp
-    data/model.ts        kiểu dữ liệu, gom học phần, ghép LT-BT
+    data/model.ts        kiểu dữ liệu, gom học phần, lớp LT / BT kèm / TN
     engine/conflict.ts   kiểm tra trùng
     engine/auto.ts       tự xếp
     ui/…                 các phần giao diện
@@ -69,7 +69,11 @@ Thêm một bước thủ công: người dùng thử với file thật `TKB2026
   và cho phép lọc như trang gốc.
 - Đánh dấu lớp đầy (`SLĐK >= SL_Max`), lớp hủy (`Trạng_thái` chứa "hủy").
 
-**Kiểm tra:** test cho LT có 3 lớp BT kèm ra 3 phương án; lớp LT+BT gộp ra 1 phương án; môn có TN ra 2 thành phần.
+**Cập nhật (theo yêu cầu):** lớp bài tập kèm lớp lý thuyết là thành phần riêng "Lớp bài tập" (giống thí nghiệm),
+chỉ cho chọn lớp BT kèm đúng lớp LT đã chọn; chọn BT trước thì tự chọn LT đi kèm; LT không có BT thì không bắt chọn BT.
+Lựa chọn cũ dạng `LT+BT` được tự tách khi mở file.
+
+**Kiểm tra:** test cho LT có 3 lớp BT kèm ra 1 lớp lý thuyết + 3 lớp bài tập; lớp LT+BT gộp ra 1 phương án; môn có TN ra 2 thành phần.
 
 ## Giai đoạn 3. Kiểm tra trùng
 

@@ -20,7 +20,7 @@ test('kịch bản chính: thêm 3 môn, chọn tay, xem trước, trùng, tải
   for (const hp of ['IT3100', 'MI1114', 'SSH1111']) await open(page, hp);
 
   // chọn tay 2 lớp
-  await page.click('[data-u="160001+160002"]');
+  await page.click('[data-u="160002"]'); // lớp bài tập, tự chọn lý thuyết 160001
   await page.click('[data-u="160010"]');
   await expect(page.locator('.blk:not(.ghost)')).toHaveCount(4);
   await expect(page.locator('#clashStat b')).toHaveText('0');
@@ -107,14 +107,16 @@ test('khóa lớp: "Bỏ chọn tất cả" giữ lớp đã khóa', async ({ pa
   await page.click('#addForm button[type=submit]');
   await open(page, 'IT3100');
   await open(page, 'MI1114');
-  await page.click('[data-u="160001+160003"]');
+  await page.click('[data-u="160003"]');
   await page.click('[data-u="160011"]');
-  await card(page, 'IT3100').locator('button[data-act="lock"]').click();
-  await expect(card(page, 'IT3100').locator('button[data-act="lock"]')).toHaveAttribute('aria-pressed', 'true');
+  const locks = card(page, 'IT3100').locator('button[data-act="lock"]');
+  await locks.nth(0).click();
+  await locks.nth(1).click();
+  await expect(locks.nth(0)).toHaveAttribute('aria-pressed', 'true');
+  await expect(locks.nth(1)).toHaveAttribute('aria-pressed', 'true');
   await page.click('#clearBtn');
-  await expect(page.locator('#msg')).toContainText('giữ 1 lớp đang khóa');
-  await expect(page.locator('.unit.on')).toHaveCount(1);
-  await expect(page.locator('.unit.on .id')).toHaveText('160001 + 160003');
+  await expect(page.locator('#msg')).toContainText('giữ 2 lớp đang khóa');
+  await expect(page.locator('.unit.on .id')).toHaveText(['160001', '160003']);
 });
 
 test('chạm giữ trên điện thoại để xem trước', async ({ page }) => {
