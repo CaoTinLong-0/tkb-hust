@@ -18,9 +18,6 @@ export type Half = 's' | 'c' | 't';
 /** Buổi học thuộc nửa ngày nào: s = sáng, c = chiều, t = tối */
 export const halfOf = (s: Slot): Half => (s.start < 720 ? 's' : s.start < 1050 ? 'c' : 't');
 
-/** Phương án có buổi nào rơi vào nửa ngày muốn nghỉ? off: Set các chuỗi "2s", "2c", ... */
-export const unitHitsOff = (u: Unit, off: Set<string>): boolean => u.slots.some(s => off.has(s.day + halfOf(s)));
-
 // ---------------------------------------------------------------------------
 // Chi tiết trùng lịch và cảnh báo sát giờ khác khu nhà.
 

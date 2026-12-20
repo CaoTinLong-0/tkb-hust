@@ -12,7 +12,7 @@ import { initFile } from './ui/file';
 import { initGrid, renderGrid, renderWeeks } from './ui/grid';
 import { initOcr } from './ui/ocr';
 import { initTheme } from './ui/theme';
-import { initTools, renderOff, renderPicked } from './ui/tools';
+import { initTools, renderOpts, renderPicked } from './ui/tools';
 
 ctx.renderGrid = renderGrid;
 ctx.renderAll = () => {
@@ -23,7 +23,7 @@ ctx.renderAll = () => {
   renderCourses();
   renderGrid();
   renderPicked();
-  renderOff();
+  renderOpts();
   save();
 };
 
@@ -47,7 +47,7 @@ initFile(() => {
 });
 
 renderPlans();
-renderOff();
+renderOpts();
 renderCohorts();
 applyShare();
 renderSum();

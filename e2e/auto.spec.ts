@@ -65,7 +65,7 @@ test('không xếp được: chỉ ra môn bị chặn và lớp chặn', async 
   const msg = page.locator('#msg');
   await expect(msg).toContainText('SSH1111 bị chặn');
   await expect(msg).toContainText('1 lớp trùng với MI1114 (160010)');
-  await expect(msg).toContainText('2 lớp vào buổi muốn nghỉ');
+  await expect(msg).toContainText('2 lớp vào giờ bận');
   await expect(msg).toContainText('1 lớp bị hủy'); // 160050
   await expect(page.locator('#autoBox')).toBeHidden();
 });

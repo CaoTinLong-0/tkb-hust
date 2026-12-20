@@ -2,7 +2,7 @@
 import { btFor, makeUnit, requiredComponents, unitAllowed, type ComponentId, type Unit } from '../data/model';
 import { runSearch, type SearchJob } from '../engine/run-search';
 import type { Blocked, FixedPick, Prefs, SearchGroup, Solution } from '../engine/search';
-import { course, ctx, picks, save, splitPick } from './ctx';
+import { course, ctx, off, picks, save, splitPick } from './ctx';
 import { $, esc } from './dom';
 import { say } from './msg';
 
@@ -56,11 +56,11 @@ export function blockedHtml(b: Blocked[]): string {
     if (!x.total) return `<div><b>${name}</b>: không có lớp nào hợp khóa / bộ lọc học lại.</div>`;
     const parts = x.reasons.map(r =>
       r.kind === 'clash' ? `${r.n} lớp trùng với ${esc(r.by.join(', '))}`
-      : r.kind === 'off' ? `${r.n} lớp vào buổi muốn nghỉ`
+      : r.kind === 'off' ? `${r.n} lớp vào giờ bận`
       : r.kind === 'full' ? `${r.n} lớp đã đầy`
       : `${r.n} lớp bị hủy`);
     return `<div><b>${name}</b> bị chặn: ${parts.join('; ')}.</div>`;
-  }).join('') + '<div class="hint">Thử bỏ chọn / mở khóa lớp gây chặn, bớt buổi muốn nghỉ, hoặc bỏ “Bỏ qua lớp đã đầy”.</div>';
+  }).join('') + '<div class="hint">Thử bỏ chọn / mở khóa lớp gây chặn, bớt giờ bận, hoặc bỏ “Bỏ qua lớp đã đầy”.</div>';
 }
 
 function start(): void {
@@ -103,7 +103,7 @@ function start(): void {
   $('autoTitle').textContent = 'Đang tìm phương án…';
   $('autoStats').textContent = `${groups.length} thành phần cần xếp, giữ ${fixed.length} lớp đã chọn`;
   const t0 = performance.now();
-  job = runSearch({ groups, fixed, off: s.off, skipFull: s.skipFull, prefs: s.prefs }, (steps, best) => {
+  job = runSearch({ groups, fixed, off: off(), skipFull: s.skipFull, prefs: s.prefs }, (steps, best) => {
     $('autoStats').textContent = `Đã thử ${steps.toLocaleString('vi-VN')} tổ hợp · có ${best.length} phương án`;
   });
   const mine = job;

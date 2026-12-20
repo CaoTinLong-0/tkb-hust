@@ -1,5 +1,6 @@
 // Bối cảnh dùng chung giữa các phần giao diện.
 import { dayName, fixSelection, fmt, type ClassInfo, type ComponentId, type Component, type Course, type Slot, type Unit } from '../data/model';
+import { offRanges } from '../engine/busy';
 import { clashes, tightWarnings, type SlotPair } from '../engine/conflict';
 import { syncPlan } from '../export/plans';
 import { loadState, saveState } from '../store';
@@ -46,7 +47,8 @@ export const course = (key: string) => ctx.data?.courses.get(key);
 export const comp = (co: Course, id: string) => co.components.find(c => c.id === id);
 export const unitOf = (co: Course, compId: string, key: string) => comp(co, compId)?.units.find(u => u.key === key);
 export const colorOf = (key: string) => COLORS[Math.max(0, ctx.state.courses.indexOf(key)) % COLORS.length];
-export const off = () => new Set(ctx.state.off);
+/** Mọi khoảng giờ bận (nghỉ cả buổi + khung giờ tự đặt) */
+export const off = () => offRanges(ctx.state.off, ctx.state.busy);
 
 /** Các lớp đã chọn, theo thứ tự môn */
 export function picks(): Pick[] {

@@ -1,0 +1,85 @@
+// Giờ bận: nghỉ cả buổi (sáng / chiều / tối) và khung giờ tự đặt.
+import { describe, expect, it } from 'vitest';
+import { makeUnit, type ClassInfo, type Slot } from '../src/data/model';
+import { addBusy, busyText, cleanBusy, offRanges, parseHM, unitHitsOff } from '../src/engine/busy';
+import { searchSchedules } from '../src/engine/search';
+
+const hm = (s: string) => +s.slice(0, 2) * 60 + +s.slice(2);
+const slot = (day: number, t: string): Slot => {
+  const [a, b] = t.split('-');
+  return { day, start: hm(a), end: hm(b), weeksText: '', weeks: new Set(), room: '' };
+};
+let n = 0;
+const unit = (...slots: Slot[]) => makeUnit([{
+  id: String(800000 + ++n), hp: 'X', kem: '', name: '', nameEn: '', kl: '', note: '', type: 'TN', prog: 'P', school: '', status: '',
+  needTN: false, dk: 0, max: 0, slots,
+} satisfies ClassInfo]);
+const busy = (days: number[], t: string) => ({ days, start: hm(t.slice(0, 4)), end: hm(t.slice(5)) });
+
+describe('lớp có vướng giờ bận không', () => {
+  const off = offRanges([], [busy([3, 5], '1500-1730')]);
+  it('nằm trong, lấn một phần, hoặc trùm cả khung -> vướng', () => {
+    for (const t of ['1505-1730', '1410-1510', '1729-1830', '1230-1800', '1459-1501']) expect(unitHitsOff(unit(slot(3, t)), off), t).toBe(true);
+  });
+  it('chỉ chạm mép -> không vướng', () => {
+    expect(unitHitsOff(unit(slot(3, '1300-1500')), off)).toBe(false);
+    expect(unitHitsOff(unit(slot(5, '1730-2000')), off)).toBe(false);
+  });
+  it('khác thứ -> không vướng; lớp nhiều buổi chỉ cần một buổi vướng', () => {
+    expect(unitHitsOff(unit(slot(4, '1505-1730')), off)).toBe(false);
+    expect(unitHitsOff(unit(slot(2, '0645-0910'), slot(5, '1505-1730')), off)).toBe(true);
+  });
+  it('lớp chưa có lịch, hoặc không đặt giờ bận -> không vướng', () => {
+    expect(unitHitsOff(unit(), off)).toBe(false);
+    expect(unitHitsOff(unit(slot(3, '1505-1730')), [])).toBe(false);
+  });
+});
+
+describe('nghỉ cả buổi', () => {
+  it('ranh giới sáng | 12:00 | chiều | 17:30 | tối', () => {
+    const hits = (half: string, t: string) => unitHitsOff(unit(slot(2, t)), offRanges(['2' + half]));
+    expect(['s', 'c', 't'].map(h => hits(h, '0920-1145'))).toEqual([true, false, false]);
+    expect(['s', 'c', 't'].map(h => hits(h, '1505-1730'))).toEqual([false, true, false]);
+    expect(['s', 'c', 't'].map(h => hits(h, '1745-2010'))).toEqual([false, false, true]);
+  });
+  it('lớp học qua trưa (07:30–16:45) vướng cả nghỉ sáng lẫn nghỉ chiều', () => {
+    const u = unit(slot(2, '0730-1645'));
+    expect(unitHitsOff(u, offRanges(['2s']))).toBe(true);
+    expect(unitHitsOff(u, offRanges(['2c']))).toBe(true);
+    expect(unitHitsOff(u, offRanges(['2t']))).toBe(false);
+  });
+});
+
+describe('gộp và làm sạch', () => {
+  it('các khung chồng hoặc nối nhau trong một ngày gộp làm một', () => {
+    expect(offRanges(['2s', '2c'], [busy([2], '1700-1900'), busy([4], '0800-0900'), busy([4], '1000-1100')])).toEqual([
+      { day: 2, start: 0, end: hm('1900') },
+      { day: 4, start: hm('0800'), end: hm('0900') },
+      { day: 4, start: hm('1000'), end: hm('1100') },
+    ]);
+  });
+  it('thêm khung cùng giờ thì gộp các thứ, không lặp; không sửa danh sách cũ', () => {
+    const a = [busy([5], '1500-1730')];
+    expect(addBusy(a, busy([3, 5], '1500-1730'))).toEqual([busy([3, 5], '1500-1730')]);
+    expect(addBusy(a, busy([2], '0645-0910'))).toEqual([busy([2], '0645-0910'), busy([5], '1500-1730')]);
+    expect(a).toEqual([busy([5], '1500-1730')]);
+  });
+  it('dữ liệu lưu bị hỏng thì bỏ qua phần hỏng', () => {
+    expect(cleanBusy(undefined)).toEqual([]);
+    expect(cleanBusy('x')).toEqual([]);
+    expect(cleanBusy([null, 3, { days: [3], start: 900, end: 800 }, { days: [], start: 1, end: 2 }, { days: [9, '3', 3, 3], start: 900, end: 1050 }, { days: [2], start: '<b>', end: 99 }, { days: [2], start: 0, end: 2000 }]))
+      .toEqual([{ days: [3], start: 900, end: 1050 }]);
+  });
+  it('đọc giờ từ ô nhập và viết ra chữ', () => {
+    expect(['15:00', '06:45', '', '25:00', '9:5', '12:60'].map(parseHM)).toEqual([900, 405, null, null, null, null]);
+    expect(busyText(busy([3, 5, 8], '1500-1730'))).toBe('T3, T5, CN · 15:00–17:30');
+  });
+});
+
+it('tự xếp tránh khung giờ bận, và báo lý do khi bị chặn hết', () => {
+  const bad = unit(slot(3, '1410-1510')), good = unit(slot(3, '1300-1500'));
+  const off = offRanges([], [busy([3], '1500-1730')]);
+  const run = (units: typeof bad[]) => searchSchedules([{ ref: 'A', label: 'A', units }], [], { off });
+  expect(run([bad, good]).solutions.map(s => s.pick)).toEqual([{ A: good.key }]);
+  expect(run([bad]).blocked[0].reasons).toEqual([{ kind: 'off', n: 1, by: [] }]);
+});

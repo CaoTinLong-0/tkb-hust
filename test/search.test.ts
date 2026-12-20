@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeUnit, type ClassInfo, type Slot, type Unit } from '../src/data/model';
 import { parseWeeks } from '../src/data/parse';
+import { offRanges } from '../src/engine/busy';
 import { unitsClash } from '../src/engine/conflict';
 import { scheduleStats, searchSchedules, type SearchGroup } from '../src/engine/search';
 
@@ -114,7 +115,7 @@ describe('tự xếp nhiều phương án', () => {
     const cancelled = unit([slot(5, '0645-0910')], { status: 'Hủy lớp' });
     const good = unit([slot(6, '1230-1455')]);
     const r = searchSchedules([{ ref: 'A', label: 'A', units: [clashF, offU, full, cancelled, good] }], [{ ref: 'F', label: 'F', u: fixedU }],
-      { off: new Set(['3s']), skipFull: true });
+      { off: offRanges(['3s']), skipFull: true });
     expect(r.solutions.map(s => s.pick)).toEqual([{ A: good.key }]);
     expect(r.solutions[0].stats.days).toBe(2); // tính cả lớp cố định
   });
@@ -146,7 +147,7 @@ describe('vô nghiệm: báo đúng môn và lớp chặn', () => {
   });
   it('lý do: buổi nghỉ, lớp đầy', () => {
     const r = searchSchedules([{ ref: 'B', label: 'MI1114', units: [unit([slot(2, '0645-0910')]), unit([slot(4, '0645-0910')], { dk: 9, max: 9 })] }], [],
-      { off: new Set(['2s']), skipFull: true });
+      { off: offRanges(['2s']), skipFull: true });
     expect(r.blocked[0].reasons.map(x => [x.kind, x.n])).toEqual([['off', 1], ['full', 1]]);
   });
   it('hai môn chưa chọn chặn nhau -> báo môn bị kẹt và môn chặn', () => {

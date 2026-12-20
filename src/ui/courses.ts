@@ -1,6 +1,7 @@
 // Cột trái: chương trình, thêm môn, danh sách môn và các phương án lớp.
 import { btFor, courseDone, fixSelection, requiredComponents, unitAllowed, type ComponentId, type Course } from '../data/model';
-import { unitHitsOff, unitsClash } from '../engine/conflict';
+import { unitHitsOff, type OffRange } from '../engine/busy';
+import { unitsClash } from '../engine/conflict';
 import { sortUnits, unitInDays, vacancy } from '../engine/pick';
 import { clashesWith, clashText, colorOf, course, ctx, DAYS, off, picks, save, slotText, unitOf, warningsWith, type Pick } from './ctx';
 import { $, esc } from './dom';
@@ -122,7 +123,7 @@ function renderFilters(): string {
       </label>
       <label class="chk"><input type="checkbox" data-f="hideClash" ${s.hideClash ? 'checked' : ''}> Ẩn lớp bị trùng</label>
       <label class="chk"><input type="checkbox" data-f="hideFull" ${s.hideFull ? 'checked' : ''}> Ẩn lớp đầy, hủy</label>
-      <label class="chk"><input type="checkbox" data-f="hideOff" ${s.hideOff ? 'checked' : ''}> Tránh buổi nghỉ</label>
+      <label class="chk"><input type="checkbox" data-f="hideOff" ${s.hideOff ? 'checked' : ''}> Tránh giờ bận</label>
       <div class="days" role="group" aria-label="Chỉ hiện lớp học vào các thứ">${DAYS.map(d => {
         const on = s.days.includes(d);
         return `<button type="button" class="day ${on ? 'on' : ''}" data-day="${d}" aria-pressed="${on}">${d === 8 ? 'CN' : 'T' + d}</button>`;
@@ -130,7 +131,7 @@ function renderFilters(): string {
     </div>`;
 }
 
-function renderPickers(co: Course, list: Pick[], offS: Set<string>): string {
+function renderPickers(co: Course, list: Pick[], offS: OffRange[]): string {
   const s = ctx.state;
   const sel = s.sel[co.key] || {};
   return `<div class="pickers">
@@ -158,7 +159,7 @@ function renderPickers(co: Course, list: Pick[], offS: Set<string>): string {
         const vac = vacancy(u);
         if (dk) tags.push(`<span class="tag ${u.full ? 'red' : ''}" title="Đăng ký / tối đa">ĐK ${dk}${u.full ? ' · đầy' : isNaN(vac) ? '' : ` · còn ${vac}`}</span>`);
         if (u.cancelled) tags.push('<span class="tag red">Hủy</span>');
-        if (hitsOff) tags.push('<span class="tag">vào buổi muốn nghỉ</span>');
+        if (hitsOff) tags.push('<span class="tag">vào giờ bận</span>');
         if (cl.length) tags.push(`<span class="tag red">Trùng ${esc(clashText(cl))}</span>`);
         else for (const w of warningsWith(co, c.id, u, list)) tags.push(`<span class="tag warn" title="Hai buổi chỉ cách ${w.gap} phút">Sát giờ ${esc(w.item.co.hp)}: ${esc(w.from)} → ${esc(w.to)}</span>`);
         // ghi chú chỉ là tên khóa (vd "K70") đã hiện thành nhãn khóa ở trên

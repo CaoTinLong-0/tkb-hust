@@ -257,7 +257,20 @@ label { font-weight: 700; }
 .off .col { display: grid; gap: 4px; text-align: center; }
 .off b { font-size: 13px; }
 .off button { min-height: 32px; padding: 0 4px; font-size: 12px; font-weight: 600; border-color: var(--line); }
-.off button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.off button.on, .busy-days button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.busy { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 10px 0; font-size: 13px; }
+.busy-title, .busy-err, .busy-list, .busy .hint { flex: 1 0 100%; margin: 0; }
+.busy-days { display: flex; gap: 4px; flex-wrap: wrap; }
+.busy-days button { min-height: 36px; min-width: 40px; padding: 0 6px; font-size: 12px; border-color: var(--line); }
+.busy-time { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.busy-time label { display: inline-flex; gap: 6px; align-items: center; }
+.busy-time input { min-height: 36px; padding: 0 8px; font-size: 14px; }
+.busy-err { color: var(--danger-text); font-weight: 700; }
+.busy-list { display: flex; gap: 6px; flex-wrap: wrap; padding: 0; list-style: none; }
+.busy-list:empty { display: none; }
+.busy-list li { display: inline-flex; align-items: center; gap: 4px; padding-left: 10px; border: 1.5px solid var(--line); border-radius: 4px; background: var(--band); font-weight: 700; }
+.busy-list button { min-height: 32px; min-width: 32px; padding: 0; border: 0; background: transparent; font-size: 18px; }
+.busy-list button:hover { transform: none; box-shadow: none; background: var(--hover); }
 
 /* ---------- lưới tuần ---------- */
 .prefs { border: 0; padding: 0; margin: 8px 0 0; display: flex; gap: 6px 16px; flex-wrap: wrap; font-size: 13px; }
@@ -278,6 +291,7 @@ label { font-weight: 700; }
 .gd { position: relative; border-right: 1px solid var(--line); background-image: linear-gradient(var(--line) 1px, transparent 1px); background-size: 100% var(--hour); }
 .gd:last-child { border-right: 0; }
 .gd::after { content: ""; position: absolute; left: 0; right: 0; top: var(--noon); border-top: 2px dashed var(--mute); opacity: .5; }
+.busy-band { position: absolute; left: 0; right: 0; overflow: hidden; background: var(--hover); color: var(--mute); font-size: 11px; font-weight: 700; text-align: center; pointer-events: none; }
 .blk {
   position: absolute; display: flex; flex-direction: column; padding: 3px 5px; font-size: 11px; line-height: 1.2; overflow: hidden;
   color: #fff; background: var(--c); border: 2px solid var(--ink); border-radius: 4px; cursor: pointer; box-shadow: 2px 2px 0 var(--ink);
@@ -316,6 +330,7 @@ label { font-weight: 700; }
   .wrap { display: block; padding: 0; }
   .panel { position: static; height: auto; overflow: visible; border: 0; box-shadow: none; }
   .grid { min-width: 0; }
+  .busy-band { display: none; }
 }
 
 /* ---------- màn hẹp, cảm ứng (để cuối để đè các quy tắc gốc) ---------- */
@@ -361,7 +376,7 @@ label { font-weight: 700; }
 @media screen and (pointer: coarse) {
   /* màn cảm ứng: vùng bấm tối thiểu 44px */
   button, button.small, summary.btn, select, input:not([type=checkbox]):not([type=radio]) { min-height: 44px; }
-  .days .day, .lock, .recent button, .tab, .off button, .plan-acts button { min-height: 44px; min-width: 44px; }
+  .days .day, .lock, .recent button, .tab, .off button, .busy-days button, .busy-list button, .plan-acts button { min-height: 44px; min-width: 44px; }
   .chk input, input[type=checkbox] { width: 22px; height: 22px; }
   .chk { min-height: 44px; }
 }

@@ -19,8 +19,10 @@ file TKB không được gửi đi đâu cả.
    (chỉ hiện lớp kèm đúng lớp lý thuyết đã chọn; chọn bài tập trước thì tự chọn lý thuyết đi kèm) và lớp thí nghiệm.
    - Rê chuột (điện thoại: chạm giữ) lên một lớp để xem trước bằng khối nét đứt; viền đỏ là trùng lịch.
    - Lớp trùng ghi rõ trùng môn nào, buổi nào. Nhãn vàng "Sát giờ" là hai buổi liền nhau ở hai khu nhà khác nhau.
-   - Sắp xếp theo mã / thứ-giờ / còn nhiều chỗ; lọc ẩn lớp trùng, lớp đầy, buổi muốn nghỉ, theo thứ.
+   - Sắp xếp theo mã / thứ-giờ / còn nhiều chỗ; lọc ẩn lớp trùng, lớp đầy, lớp vướng giờ bận, theo thứ.
    - Bấm "🔓 Khóa" để giữ một lớp khi tự xếp hoặc "Bỏ chọn tất cả".
+   - **Giờ bận**: mở "Giờ bận và tùy chọn tự xếp" để nghỉ cả buổi (sáng / chiều / tối) hoặc thêm khung giờ không muốn học,
+     vd T3, T5 từ 15:00 đến 17:30. Lịch tô xám các giờ này; lớp lấn vào dù chỉ vài phút cũng tính là vướng.
 5. **Tự xếp lớp còn trống** (tùy chọn): máy tìm nhiều phương án không trùng, chấm điểm theo tiêu chí bạn chọn
    (ít ngày lên trường, ít giờ trống, tránh tiết 1, tránh buổi tối). Bấm Trước / Sau để duyệt, "Áp dụng" để dùng.
    Nếu không xếp được, trang chỉ ra môn bị chặn và lớp gây chặn.
@@ -74,6 +76,7 @@ File TKB thật của trường **không** đưa lên repo (`*.xlsx`, `*.xls` đ
 - `src/data/workbook.ts`, `worker.ts`, `load.ts`: đọc .xlsx/.xls/.csv bằng SheetJS trong Web Worker, có tiến độ.
 - `src/data/codes.ts`, `src/ocr/ocr.ts`, `src/ui/ocr.ts`: dán ảnh để lấy mã học phần (Tesseract.js, chạy trong trình duyệt).
 - `src/engine/conflict.ts`: kiểm tra trùng chi tiết, cảnh báo sát giờ khác khu nhà.
+- `src/engine/busy.ts`: giờ bận (nghỉ cả buổi, khung giờ tự đặt).
 - `src/engine/pick.ts`: gợi ý học phần, sắp xếp / lọc phương án.
 - `src/engine/search.ts`, `search.worker.ts`, `run-search.ts`: tự xếp nhiều phương án có chấm điểm, chạy trong Web Worker.
 - `src/export/`: nhiều phương án, link chia sẻ, lịch .ics, ảnh PNG.

@@ -1,14 +1,15 @@
 // Tự xếp: giữ các lựa chọn đã có, tìm phương án cho các thành phần còn trống.
 import type { Unit } from '../data/model';
-import { unitHitsOff, unitsClash } from './conflict';
+import { unitHitsOff, type OffRange } from './busy';
+import { unitsClash } from './conflict';
 
 export interface AutoGroup { ref: string; units: Unit[] }
-export interface AutoOptions { off?: Set<string>; skipFull?: boolean; random?: boolean; limit?: number }
+export interface AutoOptions { off?: OffRange[]; skipFull?: boolean; random?: boolean; limit?: number }
 export type AutoResult =
   | { ok: true; pick: Map<string, Unit> }
   | { ok: false; blocked: string[]; tooHard?: boolean };
 
-export function autoSchedule(groups: AutoGroup[], fixed: Unit[], { off = new Set(), skipFull = false, random = true, limit = 300000 }: AutoOptions = {}): AutoResult {
+export function autoSchedule(groups: AutoGroup[], fixed: Unit[], { off = [], skipFull = false, random = true, limit = 300000 }: AutoOptions = {}): AutoResult {
   const shuffle = <T,>(arr: T[]): T[] => {
     const a = arr.slice();
     if (random) for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }

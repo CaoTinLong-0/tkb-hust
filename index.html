@@ -115,8 +115,20 @@
       </details>
     </div>
     <details class="opts" id="opts">
-      <summary>Tùy chọn khi tự xếp</summary>
-      <div id="offDays" class="off"></div>
+      <summary>Giờ bận và tùy chọn tự xếp</summary>
+      <div id="offDays" class="off" role="group" aria-label="Nghỉ cả buổi"></div>
+      <form id="busyForm" class="busy" novalidate>
+        <b class="busy-title">Khung giờ không muốn học</b>
+        <div id="busyDays" class="busy-days" role="group" aria-label="Các thứ"></div>
+        <div class="busy-time">
+          <label>Từ <input type="time" id="busyFrom" value="15:00"></label>
+          <label>đến <input type="time" id="busyTo" value="17:30"></label>
+          <button type="submit" class="small">Thêm khung giờ</button>
+        </div>
+        <p id="busyErr" class="busy-err" role="alert" hidden></p>
+        <ul id="busyList" class="busy-list" aria-label="Khung giờ đã thêm"></ul>
+        <p class="hint">Giờ bận được tô xám trên lịch và tự xếp sẽ tránh. Bật “Tránh giờ bận” trong danh sách lớp để ẩn lớp vướng.</p>
+      </form>
       <label class="chk"><input type="checkbox" id="skipFull"> Bỏ qua lớp đã đầy</label>
       <fieldset class="prefs" id="prefs">
         <legend>Ưu tiên khi chấm điểm</legend>
