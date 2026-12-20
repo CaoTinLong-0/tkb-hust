@@ -62,11 +62,9 @@ label { font-weight: 700; }
 
 /* ---------- đầu trang ---------- */
 .bar-top {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  display: flex; align-items: center; justify-content: flex-end; gap: 12px;
   padding: 10px clamp(16px, 3vw, 32px); background: light-dark(var(--navy), var(--navy-900)); color: #fff; border-bottom: 4px solid var(--yellow);
 }
-.brand { display: inline-flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font-weight: 800; font-size: 17px; }
-.logo { flex: none; display: grid; place-items: center; width: 38px; height: 38px; background: var(--yellow); color: var(--navy); font-weight: 900; font-size: 13px; letter-spacing: .04em; border-radius: 4px; }
 .top-right { display: flex; align-items: center; gap: 12px; }
 .theme { display: inline-flex; border: 2px solid #fff; border-radius: 999px; padding: 2px; }
 .theme button { min-height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: #fff; font-size: 13px; }
@@ -360,7 +358,6 @@ label { font-weight: 700; }
 @media screen and (max-width: 600px) {
   .hero { display: none; }
   .bar-top .badge { display: none; }
-  .brand > span:not(.logo) { font-size: 15px; }
 }
 @media screen and (pointer: coarse) {
   /* màn cảm ứng: vùng bấm tối thiểu 44px */
