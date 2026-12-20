@@ -71,10 +71,8 @@ label { font-weight: 700; }
 .theme button[aria-pressed="true"] { background: var(--yellow); color: var(--navy); }
 .badge { font-size: 12px; font-weight: 800; letter-spacing: .12em; border: 2px solid #fff; padding: 2px 8px; border-radius: 4px; }
 
-.hero { padding: 32px clamp(16px, 3vw, 32px) 26px; background: var(--band); border-bottom: var(--b); margin-bottom: 20px; }
-.hero h1 { margin: 0; font-size: clamp(30px, 4.4vw, 54px); line-height: 1.02; font-weight: 900; font-stretch: 115%; letter-spacing: -.01em; max-width: 22ch; }
-.hero mark { background: linear-gradient(transparent 62%, light-dark(var(--yellow), var(--hyper)) 62%); color: inherit; padding: 0 .08em; }
-.hero p { margin: 10px 0 0; color: var(--mute); max-width: 72ch; font-size: 16px; }
+.hero { padding: 12px clamp(16px, 3vw, 32px); background: var(--band); border-bottom: var(--b); margin-bottom: 16px; }
+.hero h1 { margin: 0; font-size: 16px; line-height: 1.4; font-weight: 600; }
 
 /* ---------- bố cục ---------- */
 .wrap {
@@ -252,7 +250,7 @@ label { font-weight: 700; }
 .export-menu small { color: var(--mute); font-weight: 500; }
 .seg { display: flex; gap: 8px; align-items: center; margin-right: auto; }
 .seg select { min-height: 40px; }
-.opts summary { display: flex; align-items: center; gap: 10px; width: fit-content; max-width: 100%; list-style: none; background: var(--band); }
+.opts summary { display: flex; align-items: center; gap: 10px; width: fit-content; max-width: 100%; margin-left: auto; list-style: none; background: var(--band); }
 .opts summary::-webkit-details-marker { display: none; }
 .opts summary::after { content: "▾"; }
 .opts[open] summary { background: var(--ink); color: var(--bg); margin-bottom: 12px; }
@@ -342,8 +340,7 @@ label { font-weight: 700; }
 /* ---------- màn hẹp, cảm ứng (để cuối để đè các quy tắc gốc) ---------- */
 @media screen and (max-width: 900px) {
   /* điện thoại / máy tính bảng dọc: lịch chiếm màn hình, cột trái thành tấm kéo từ dưới lên */
-  .hero { padding-block: 16px 14px; margin-bottom: 0; }
-  .hero p { display: none; }
+  .hero { display: none; }
   .wrap { grid-template-columns: minmax(0, 1fr); padding-bottom: 16px; }
   .foot { padding-bottom: 84px; } /* chừa chỗ cho thanh ngăn kéo ở đáy */
   .foot a { display: inline-flex; align-items: center; min-height: 44px; }
@@ -378,7 +375,6 @@ label { font-weight: 700; }
 @media screen and (max-width: 600px) {
   .off { gap: 4px; }
   .off button { padding: 0; font-size: clamp(11px, 3.4vw, 14px); }
-  .hero { display: none; }
   .bar-top .badge { display: none; }
 }
 @media screen and (pointer: coarse) {
