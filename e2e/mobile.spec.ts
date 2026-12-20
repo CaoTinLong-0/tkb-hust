@@ -45,7 +45,7 @@ test.describe('điện thoại', () => {
 
     // biểu mẫu giờ bận: mọi nút, ô nhập đủ lớn và không tràn ngang
     await page.click('#drawerBtn');
-    await page.click('#opts summary');
+    await page.click('#optsBtn');
     await page.click('[data-busy-day="3"]');
     await page.click('#busyForm button[type=submit]');
     await expect(page.locator('#busyList li')).toHaveCount(1);

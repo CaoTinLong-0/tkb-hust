@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
   await page.setInputFiles('#fileInput', fixture('standard.xlsx'));
   await expect(page.locator('#fileInfo')).toContainText('16 lớp');
   await page.selectOption('#progSel', 'CT CHUẨN');
-  await page.click('#opts summary');
+  await page.click('#optsBtn');
 });
 
 async function add(page: Page, days: number[], from: string, to: string) {
@@ -34,7 +34,7 @@ test('thêm khung giờ: hiện trong danh sách, tô xám trên lịch, tải l
   await page.reload();
   await expect(page.locator('.busy-band')).toHaveCount(3);
   await expect(page.locator('#busyCount')).toHaveText('đang đặt 1'); // thấy được khi phần tùy chọn đang đóng
-  await page.click('#opts summary');
+  await page.click('#optsBtn');
   await page.click('[data-busy-del="0"]');
   await expect(items).toHaveCount(0);
   await expect(page.locator('#busyCount')).toBeHidden();

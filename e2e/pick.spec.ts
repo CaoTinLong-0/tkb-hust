@@ -96,7 +96,7 @@ test('sắp xếp, lọc theo thứ, tránh giờ bận', async ({ page }) => {
   await page.click('.days [data-day="8"]');
 
   // nghỉ sáng CN -> "Tránh giờ bận" ẩn 160040
-  await page.click('#opts summary');
+  await page.click('#optsBtn');
   await page.click('[data-off="8s"]');
   await page.check('input[data-f="hideOff"]');
   await expect(ids).not.toContainText(['160040']);

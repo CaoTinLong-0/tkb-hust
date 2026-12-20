@@ -24,6 +24,7 @@
 </head>
 <body>
 <header class="bar-top">
+  <h1>Mở file TKB Excel của trường, thêm môn, rồi tự bấm chọn từng lớp.</h1>
   <div class="top-right">
     <div class="theme" role="group" aria-label="Chế độ hiển thị">
       <button type="button" data-theme-set="light" aria-pressed="false">☀ Sáng</button>
@@ -32,10 +33,6 @@
     <span class="badge">HUST</span>
   </div>
 </header>
-
-<section class="hero">
-  <h1>Mở file TKB Excel của trường, thêm môn, rồi tự bấm chọn từng lớp.</h1>
-</section>
 
 <main class="wrap">
   <aside class="side" id="side" aria-label="Môn học và lớp">
@@ -91,7 +88,10 @@
   </aside>
 
   <section class="panel" id="panel" aria-label="Thời khóa biểu">
-    <div class="plans" id="plans"></div>
+    <div class="plans-row">
+      <div class="plans" id="plans"></div>
+      <button type="button" id="optsBtn" class="opts-btn" aria-expanded="false" aria-controls="opts">Giờ bận và tùy chọn tự xếp <span id="busyCount" class="count" hidden></span></button>
+    </div>
     <div id="planCmp" class="plan-cmp" hidden></div>
     <div class="tools">
       <div class="seg">
@@ -113,8 +113,7 @@
         </div>
       </details>
     </div>
-    <details class="opts" id="opts">
-      <summary class="btn">Giờ bận và tùy chọn tự xếp <span id="busyCount" class="count" hidden></span></summary>
+    <div class="opts" id="opts" hidden>
       <b class="busy-title">Nghỉ cả buổi</b>
       <div id="offDays" class="off" role="group" aria-label="Nghỉ cả buổi"></div>
       <form id="busyForm" class="busy" novalidate>
@@ -137,7 +136,7 @@
         <label class="chk"><input type="checkbox" data-pref="avoidEarly"> Tránh tiết 1 (6:45)</label>
         <label class="chk"><input type="checkbox" data-pref="avoidEvening"> Tránh buổi tối</label>
       </fieldset>
-    </details>
+    </div>
     <div id="autoBox" class="auto" hidden aria-live="polite">
       <div class="auto-info"><b id="autoTitle"></b><span id="autoStats"></span></div>
       <div class="auto-btns">

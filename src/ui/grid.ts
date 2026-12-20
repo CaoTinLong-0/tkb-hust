@@ -104,6 +104,7 @@ export function initGrid(): void {
   // vẽ lại khi đổi kích thước cửa sổ / mở tùy chọn
   let raf = 0;
   const again = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(renderGrid); };
-  new ResizeObserver(again).observe($('panel'));
-  $('opts').addEventListener('toggle', again);
+  const ro = new ResizeObserver(again);
+  ro.observe($('panel'));
+  ro.observe($('opts'));
 }

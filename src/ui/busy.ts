@@ -35,6 +35,11 @@ function showError(text: string): void {
 export function initBusy(): void {
   const s = ctx.state;
   const attr = (e: Event, name: string) => (e.target as Element).closest(`[${name}]`)?.getAttribute(name);
+  $('optsBtn').addEventListener('click', () => {
+    const open = $('opts').hidden;
+    $('opts').hidden = !open;
+    $('optsBtn').setAttribute('aria-expanded', String(open));
+  });
   $('offDays').addEventListener('click', e => {
     const k = attr(e, 'data-off');
     if (!k) return;
