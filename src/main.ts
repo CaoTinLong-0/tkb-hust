@@ -1,3 +1,5 @@
+// font Archivo tự host (gói @fontsource-variable, có trục độ dày + độ rộng, bộ chữ tiếng Việt): không gọi Google Fonts
+import '@fontsource-variable/archivo/wdth.css';
 import './style.css';
 import { ctx, fixAllSelections, save } from './ui/ctx';
 import { collapseAll, initCourses, renderCohorts, renderCourses, renderProg, renderRecent, renderSum } from './ui/courses';

@@ -88,9 +88,11 @@ function exportIcs(): void {
     ' Mở Google Calendar → Cài đặt → Nhập để thêm vào lịch.');
 }
 
-function exportPng(): void {
+async function exportPng(): Promise<void> {
   const list = picks();
   if (!list.length) return say('Chưa chọn lớp nào.');
+  // canvas không tự chờ font: nạp trước để ảnh dùng đúng Archivo
+  try { await Promise.all([400, 500, 800, 900].map(w => document.fonts.load(`${w} 14px "Archivo Variable"`, 'Thời khóa biểu'))); } catch { /* dùng font dự phòng */ }
   const week = ctx.state.week;
   const blocks: PngBlock[] = [];
   for (const p of list) for (const s of p.u.slots) {
@@ -123,6 +125,6 @@ export function initShare(): void {
     void copy(url, `Đã sao chép link chia sẻ ${list.length} lớp. Người nhận mở link và cùng file TKB là thấy.`, 'Link chia sẻ:');
   });
   $('icsBtn').addEventListener('click', exportIcs);
-  $('pngBtn').addEventListener('click', exportPng);
+  $('pngBtn').addEventListener('click', () => void exportPng());
   window.addEventListener('hashchange', applyShare);
 }

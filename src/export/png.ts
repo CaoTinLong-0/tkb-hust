@@ -23,7 +23,7 @@ export function drawSchedule(blocks: PngBlock[], o: PngOptions): HTMLCanvasEleme
   cv.height = H * scale;
   const g = cv.getContext('2d')!;
   g.scale(scale, scale);
-  const font = (w: number, px: number) => `${w} ${px}px Archivo, "Helvetica Neue", Arial, sans-serif`;
+  const font = (w: number, px: number) => `${w} ${px}px "Archivo Variable", Archivo, "Helvetica Neue", Arial, sans-serif`;
   const fit = (t: string, max: number) => {
     if (g.measureText(t).width <= max) return t;
     while (t.length > 1 && g.measureText(t + '…').width > max) t = t.slice(0, -1);
