@@ -1,6 +1,7 @@
 // Lưới tuần bên phải: luôn nằm trong khung nhìn (sticky), tự co giãn chiều cao theo màn hình.
 import { fmt, type Component, type Course, type UnitSlot, type Unit } from '../data/model';
 import { slotsClash } from '../engine/conflict';
+import { assignLanes } from '../engine/lanes';
 import { colorOf, comp, course, ctx, DAYS, picks, save, slotText, unitOf } from './ctx';
 import { $, esc } from './dom';
 
@@ -62,22 +63,7 @@ export function renderGrid(): void {
   for (let m = Math.ceil((top + 10) / 60) * 60; m <= bot; m += 60) ticks += `<span style="top:${y(m)}px">${m / 60}h</span>`;
   html += `<div class="gt" style="height:${H}px">${ticks}</div>`;
   for (const d of DAYS) {
-    const day = blocks.filter(b => b.s.day === d).sort((a, b) => a.s.start - b.s.start || a.s.end - b.s.end);
-    // chia làn cho các buổi chồng giờ nhau
-    let group: Block[] = [], gEnd = -1;
-    const flush = () => {
-      const lanes: number[] = [];
-      for (const b of group) {
-        let i = lanes.findIndex(e => e <= b.s.start);
-        if (i < 0) { i = lanes.length; lanes.push(0); }
-        lanes[i] = b.s.end;
-        b.lane = i;
-      }
-      for (const b of group) b.lanes = lanes.length;
-      group = [];
-    };
-    for (const b of day) { if (b.s.start >= gEnd) { flush(); gEnd = -1; } group.push(b); gEnd = Math.max(gEnd, b.s.end); }
-    flush();
+    const day = assignLanes(blocks.filter(b => b.s.day === d), b => [b.s.start, b.s.end]);
     html += `<div class="gd" style="height:${H}px;background-position:0 ${y(Math.ceil(top / 60) * 60) % hp}px;--noon:${y(720)}px">` + day.map(b => {
       const w = 100 / b.lanes!;
       const short = (b.s.end - b.s.start) * ppm < 58;

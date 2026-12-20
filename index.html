@@ -78,6 +78,8 @@
   </aside>
 
   <section class="panel" id="panel" aria-label="Thời khóa biểu">
+    <div class="plans" id="plans"></div>
+    <div id="planCmp" class="plan-cmp" hidden></div>
     <div class="tools">
       <div class="seg">
         <label for="weekSel">Tuần</label>
@@ -86,7 +88,17 @@
       <button id="autoBtn" class="primary" type="button">Tự xếp lớp còn trống</button>
       <button id="clearBtn" type="button">Bỏ chọn tất cả</button>
       <button id="copyBtn" type="button">Sao chép mã lớp</button>
-      <button id="printBtn" type="button">In</button>
+      <button id="shareBtn" type="button">Chia sẻ link</button>
+      <details class="export" id="exportBox">
+        <summary class="btn">Xuất</summary>
+        <div class="export-menu">
+          <label for="termStart">Thứ Hai của tuần 1 <small>(để tính ngày thật)</small></label>
+          <input type="date" id="termStart">
+          <button id="icsBtn" type="button">Lịch .ics (Google Calendar)</button>
+          <button id="pngBtn" type="button">Ảnh PNG</button>
+          <button id="printBtn" type="button">In</button>
+        </div>
+      </details>
     </div>
     <details class="opts" id="opts">
       <summary>Tùy chọn khi tự xếp</summary>

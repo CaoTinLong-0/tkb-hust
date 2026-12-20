@@ -1,6 +1,7 @@
 // Trạng thái ứng dụng + lưu trữ (localStorage cho lựa chọn, IndexedDB cho file TKB).
 import type { ComponentId } from './data/model';
 import { DEFAULT_PREFS, type Prefs } from './engine/search';
+import type { PlanData } from './export/plans';
 
 export interface State {
   prog: string;
@@ -20,6 +21,9 @@ export interface State {
   recent: string[]; // mã HP thêm gần đây (mới nhất trước)
   skipFull: boolean;
   prefs: Prefs; // tiêu chí ưu tiên khi tự xếp
+  plans: PlanData[]; // các phương án A, B, C…; phương án đang mở = courses / sel / locks ở trên
+  plan: number;
+  termStart: string; // thứ Hai của tuần 1 (yyyy-mm-dd), để xuất .ics
   fileName: string;
 }
 
@@ -27,7 +31,7 @@ export interface State {
 const STORE = 'tkb-tu-chon:v1';
 
 export const defaultState = (): State => ({
-  prog: '', courses: [], sel: {}, off: [], open: {}, week: 0, hideClash: false, hideFull: false, cohort: '', hideRetake: false, hideOff: false, sortBy: 'id', days: [], locks: {}, recent: [], skipFull: false, prefs: { ...DEFAULT_PREFS }, fileName: '',
+  prog: '', courses: [], sel: {}, off: [], open: {}, week: 0, hideClash: false, hideFull: false, cohort: '', hideRetake: false, hideOff: false, sortBy: 'id', days: [], locks: {}, recent: [], skipFull: false, prefs: { ...DEFAULT_PREFS }, plans: [], plan: 0, termStart: '', fileName: '',
 });
 
 export function loadState(): State {

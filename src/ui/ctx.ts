@@ -1,6 +1,7 @@
 // Bối cảnh dùng chung giữa các phần giao diện.
 import { dayName, fmt, type ClassInfo, type Component, type Course, type Slot, type Unit } from '../data/model';
 import { clashes, tightWarnings, type SlotPair } from '../engine/conflict';
+import { syncPlan } from '../export/plans';
 import { loadState, saveState } from '../store';
 
 export interface Data { classes: Map<string, ClassInfo>; courses: Map<string, Course> }
@@ -20,7 +21,7 @@ export const ctx = {
   renderGrid: () => {},
 };
 
-export const save = () => saveState(ctx.state);
+export const save = () => { syncPlan(ctx.state); saveState(ctx.state); };
 export const course = (key: string) => ctx.data?.courses.get(key);
 export const comp = (co: Course, id: string) => co.components.find(c => c.id === id);
 export const unitOf = (co: Course, compId: string, key: string) => comp(co, compId)?.units.find(u => u.key === key);

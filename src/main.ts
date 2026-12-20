@@ -3,6 +3,8 @@ import { ctx, save } from './ui/ctx';
 import { collapseAll, initCourses, renderCohorts, renderCourses, renderProg, renderRecent, renderSum } from './ui/courses';
 import { closeSuggest, initSuggest } from './ui/suggest';
 import { initAuto } from './ui/auto';
+import { initPlans, renderPlans } from './ui/plans';
+import { applyShare, initShare } from './ui/share';
 import { initFile } from './ui/file';
 import { initGrid, renderGrid, renderWeeks } from './ui/grid';
 import { initOcr } from './ui/ocr';
@@ -11,6 +13,7 @@ import { initTools, renderOff, renderPicked } from './ui/tools';
 
 ctx.renderGrid = renderGrid;
 ctx.renderAll = () => {
+  renderPlans();
   renderSum();
   renderRecent();
   renderCourses();
@@ -27,15 +30,20 @@ initOcr();
 initGrid();
 initTools();
 initAuto();
+initPlans();
+initShare();
 initFile(() => {
   renderProg();
   renderCohorts();
   renderWeeks();
   ctx.renderAll();
+  applyShare();
 });
 
+renderPlans();
 renderOff();
 renderCohorts();
+applyShare();
 renderSum();
 renderGrid();
 
