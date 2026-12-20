@@ -313,6 +313,7 @@ label { font-weight: 700; }
   color: #fff; background: var(--c); border: 2px solid var(--ink); border-radius: 4px; cursor: pointer; box-shadow: 2px 2px 0 var(--ink);
   transition: transform .1s;
 }
+.blk em { flex: none; margin: -3px -6px 2px; padding: 0 6px; background: var(--yellow); color: var(--navy); font-size: 11px; font-style: normal; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .blk:hover, .blk:focus-visible { transform: translate(-1px, -1px); z-index: 4; }
 .blk:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
 .blk > * { flex: none; }

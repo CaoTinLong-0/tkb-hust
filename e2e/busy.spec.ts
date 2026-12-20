@@ -105,3 +105,21 @@ test('lọc và tự xếp tránh khung giờ', async ({ page }) => {
   await page.click('#autoApply');
   await expect(page.locator('[data-u="160011"]')).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('lớp đã chọn rơi vào giờ bận: cảnh báo trên lịch và ở môn', async ({ page }) => {
+  await page.fill('#codeInput', 'MI1114');
+  await page.click('#addForm button[type=submit]');
+  await page.click('button[data-act="toggle"][data-k="MI1114|CT CHUẨN"]');
+  await page.click('[data-u="160010"]'); // T3, T5 06:45–09:10
+  await page.click('button[data-act="toggle"][data-k="MI1114|CT CHUẨN"]');
+  const hit = page.locator('.blk.busy-hit');
+  await expect(hit).toHaveCount(0);
+  await add(page, [3], '08:00', '10:00');
+  await expect(hit).toHaveCount(1); // chỉ buổi T3, không phải T5
+  await expect(hit).toContainText('Giờ bận');
+  await expect(hit).toHaveAttribute('aria-label', /Thứ 3.*vào giờ bận/);
+  await expect(page.locator('.state.soft')).toHaveText('Vào giờ bận: T3 06:45');
+  await page.click('[data-busy-del="0"]');
+  await expect(hit).toHaveCount(0);
+  await expect(page.locator('.state.soft')).toHaveCount(0);
+});

@@ -1,9 +1,9 @@
 // Cột trái: chương trình, thêm môn, danh sách môn và các phương án lớp.
 import { btFor, courseDone, fixSelection, requiredComponents, unitAllowed, type ComponentId, type Course } from '../data/model';
-import { unitHitsOff, type OffRange } from '../engine/busy';
+import { slotHitsOff, unitHitsOff, type OffRange } from '../engine/busy';
 import { unitsClash } from '../engine/conflict';
 import { sortUnits, unitInDays, vacancy } from '../engine/pick';
-import { clashesWith, clashText, colorOf, course, ctx, DAYS, off, picks, save, slotText, unitOf, warningsWith, type Pick } from './ctx';
+import { clashesWith, clashText, colorOf, course, ctx, DAYS, off, picks, save, shortSlot, slotText, unitOf, warningsWith, type Pick } from './ctx';
 import { $, esc } from './dom';
 import { say } from './msg';
 import { closeAuto } from './auto';
@@ -86,10 +86,12 @@ export function renderCourses(): void {
       if (!u) return `<span class="state warn">${esc(c.label)}: chưa chọn</span>`;
       const cl = clashesWith(co, c.id, u, list);
       const wn = cl.length ? [] : warningsWith(co, c.id, u, list);
+      const busy = u.slots.filter(x => slotHitsOff(x, offS));
       const locked = !!s.locks[key]?.[c.id];
       return `<span class="state ${cl.length ? 'warn' : 'ok'}">${esc(c.label)}: ${esc(u.key.replace('+', ' + '))}${cl.length ? ' · trùng ' + esc(clashText(cl)) : ''}
           <button type="button" class="lock ${locked ? 'on' : ''}" data-act="lock" data-k="${esc(key)}" data-c="${c.id}" aria-pressed="${locked}" title="${locked ? 'Đang khóa: tự xếp và “Bỏ chọn tất cả” không đổi lớp này. Bấm để mở khóa.' : 'Khóa lớp này để tự xếp không đổi'}">${locked ? '🔒 Đã khóa' : '🔓 Khóa'}</button></span>` +
-        (wn.length ? `<span class="state soft">Sát giờ, khác khu: ${esc(wn.map(w => `${w.from} → ${w.to}`).join(', '))}</span>` : '');
+        (wn.length ? `<span class="state soft">Sát giờ, khác khu: ${esc(wn.map(w => `${w.from} → ${w.to}`).join(', '))}</span>` : '') +
+        (busy.length ? `<span class="state soft">Vào giờ bận: ${esc([...new Set(busy.map(shortSlot))].join(', '))}</span>` : '');
     }).join('');
     const open = !!s.open[key];
     return `<article class="course ${open ? 'open' : ''}" id="c-${esc(key)}" style="--c:${colorOf(key)}">
@@ -159,7 +161,7 @@ function renderPickers(co: Course, list: Pick[], offS: OffRange[]): string {
         const vac = vacancy(u);
         if (dk) tags.push(`<span class="tag ${u.full ? 'red' : ''}" title="Đăng ký / tối đa">ĐK ${dk}${u.full ? ' · đầy' : isNaN(vac) ? '' : ` · còn ${vac}`}</span>`);
         if (u.cancelled) tags.push('<span class="tag red">Hủy</span>');
-        if (hitsOff) tags.push('<span class="tag">vào giờ bận</span>');
+        if (hitsOff) tags.push('<span class="tag warn">vào giờ bận</span>');
         if (cl.length) tags.push(`<span class="tag red">Trùng ${esc(clashText(cl))}</span>`);
         else for (const w of warningsWith(co, c.id, u, list)) tags.push(`<span class="tag warn" title="Hai buổi chỉ cách ${w.gap} phút">Sát giờ ${esc(w.item.co.hp)}: ${esc(w.from)} → ${esc(w.to)}</span>`);
         // ghi chú chỉ là tên khóa (vd "K70") đã hiện thành nhãn khóa ở trên

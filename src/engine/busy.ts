@@ -1,6 +1,6 @@
 // Giờ bận: thời gian không muốn học. Nút "nghỉ sáng / chiều" và khung giờ tự đặt đều quy về
 // các khoảng [thứ, từ phút, đến phút] nên bộ lọc lớp, tự xếp và lưới tuần dùng chung một phép kiểm tra.
-import { fmt, type Unit } from '../data/model';
+import { fmt, type Slot, type Unit } from '../data/model';
 
 /** Khung giờ người dùng đặt: các thứ (2..8), từ phút – đến phút trong ngày */
 export interface BusyRange { days: number[]; start: number; end: number }
@@ -27,9 +27,11 @@ export function offRanges(halves: string[], busy: BusyRange[] = []): OffRange[] 
   return out;
 }
 
-/** Phương án có buổi nào lấn vào giờ bận? (chạm mép không tính) */
-export const unitHitsOff = (u: Unit, off: OffRange[]): boolean =>
-  u.slots.some(s => off.some(o => o.day === s.day && s.start < o.end && o.start < s.end));
+/** Buổi học lấn vào giờ bận? (chạm mép không tính) */
+export const slotHitsOff = (s: Slot, off: OffRange[]): boolean => off.some(o => o.day === s.day && s.start < o.end && o.start < s.end);
+
+/** Phương án có buổi nào lấn vào giờ bận? */
+export const unitHitsOff = (u: Unit, off: OffRange[]): boolean => u.slots.some(s => slotHitsOff(s, off));
 
 const sortDays = (d: number[]) => [...new Set(d)].sort((a, b) => a - b);
 
