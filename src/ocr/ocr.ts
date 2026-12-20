@@ -34,18 +34,50 @@ function getWorker(): Promise<OcrWorker> {
   return workerP;
 }
 
-/** Phóng to ảnh chụp màn hình nhỏ và chuyển xám để nhận chữ chính xác hơn. */
+/**
+ * Chuẩn bị ảnh cho bộ nhận chữ: phóng to ảnh nhỏ, chuyển xám, kéo giãn tương phản,
+ * và đảo màu ảnh chụp chế độ tối (chữ sáng trên nền tối) vì Tesseract đọc tốt nhất chữ tối trên nền sáng.
+ * Xử lý từng điểm ảnh để kết quả như nhau trên mọi trình duyệt.
+ */
 async function prepare(img: Blob): Promise<HTMLCanvasElement> {
   const bmp = await createImageBitmap(img);
   const scale = Math.min(3, Math.max(1, 1800 / bmp.width));
   const c = document.createElement('canvas');
   c.width = Math.round(bmp.width * scale);
   c.height = Math.round(bmp.height * scale);
-  const g = c.getContext('2d')!;
+  const g = c.getContext('2d', { willReadFrequently: true })!;
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, c.width, c.height); // ảnh PNG trong suốt
   g.imageSmoothingQuality = 'high';
-  g.filter = 'grayscale(1) contrast(1.2)';
   g.drawImage(bmp, 0, 0, c.width, c.height);
   bmp.close();
+
+  const im = g.getImageData(0, 0, c.width, c.height);
+  const d = im.data;
+  const n = d.length / 4;
+  const gray = new Uint8ClampedArray(n);
+  const hist = new Uint32Array(256);
+  for (let i = 0, j = 0; j < n; i += 4, j++) {
+    const v = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) | 0;
+    gray[j] = v; hist[v]++;
+  }
+  // màu nền = độ sáng phổ biến nhất; nền tối (ảnh chụp chế độ tối) thì đảo màu
+  let bg = 0;
+  for (let v = 1; v < 256; v++) if (hist[v] > hist[bg]) bg = v;
+  const dark = bg < 128;
+  if (dark) { bg = 255 - bg; hist.reverse(); for (let j = 0; j < n; j++) gray[j] = 255 - gray[j]; }
+  // mực = vùng tối nhất có đủ điểm ảnh (bỏ nhiễu lẻ tẻ)
+  let ink = 0, acc = 0;
+  for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= n * 0.0005) { ink = v; break; } }
+  // kéo giãn: nền -> trắng, mực -> đen
+  const span = Math.max(16, bg - ink);
+  for (let i = 0, j = 0; j < n; i += 4, j++) {
+    const v = ((gray[j] - ink) * 255) / span;
+    d[i] = d[i + 1] = d[i + 2] = v;
+    d[i + 3] = 255;
+  }
+  g.putImageData(im, 0, 0);
+  if (import.meta.env.DEV) Object.assign(window, { __ocrDark: dark, __ocrCanvas: c, __ocrStat: { bg, ink, w: c.width, h: c.height } }); // để gỡ lỗi
   return c;
 }
 

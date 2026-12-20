@@ -4,7 +4,7 @@
 export const CODE_RE = /^[A-Z]{2,4}\d{3,5}[A-Z]?$/;
 
 const TO_DIGIT: Record<string, string> = { O: '0', Q: '0', D: '0', I: '1', L: '1', '|': '1', Z: '2', S: '5', B: '8', G: '6' };
-const TO_LETTER: Record<string, string> = { '0': 'O', '1': 'I', '5': 'S', '8': 'B', '2': 'Z', '6': 'G', '|': 'I' };
+const TO_LETTER: Record<string, string> = { '0': 'O', '1': 'I', '5': 'S', '8': 'B', '2': 'Z', '6': 'G', '7': 'T', '|': 'I' };
 
 interface Cand { code: string; fixes: number }
 
@@ -49,6 +49,18 @@ function candidates(tok: string): Cand[] {
   return out.sort((a, b) => a.fixes - b.fixes);
 }
 
+/**
+ * Chữ "I" rất mảnh nên hay bị OCR bỏ mất ("IT3090" -> "T3090", "MI2020" -> "M2020").
+ * Thử chèn lại một chữ I vào phần chữ cái; chỉ nhận khi đúng một mã như vậy có trong file.
+ */
+function lostI(tok: string, known: Set<string>): Cand | undefined {
+  const hits = new Map<string, Cand>();
+  for (let i = 0; i <= 3 && i <= tok.length; i++) {
+    for (const c of candidates(tok.slice(0, i) + 'I' + tok.slice(i))) if (known.has(c.code)) hits.set(c.code, { code: c.code, fixes: c.fixes + 2 });
+  }
+  return hits.size === 1 ? [...hits.values()][0] : undefined;
+}
+
 export interface Extracted {
   /** mã có trong file TKB (hoặc mọi mã hợp lệ nếu chưa có file), theo thứ tự xuất hiện */
   found: string[];
@@ -75,11 +87,11 @@ export function extractCodes(text: string, known?: Set<string>): Extracted {
   for (const u of units) {
     if (u.length < 5 || u.length > 10 || !/\d/.test(u)) continue;
     const cs = candidates(u);
-    if (!cs.length) continue;
+    if (!cs.length && !known) continue;
     if (known) {
-      const hit = cs.find(c => known.has(c.code));
+      const hit = cs.find(c => known.has(c.code)) || lostI(u, known);
       if (hit) add(found, hit.code);
-      else if (cs[0].fixes === 0) add(unknown, cs[0].code);
+      else if (cs[0]?.fixes === 0) add(unknown, cs[0].code);
     } else {
       const exact = cs.find(c => c.fixes === 0 && /^[A-Z]{2,4}\d{4}[A-Z]?$/.test(c.code));
       if (exact) add(found, exact.code);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { extractCodes } from '../src/data/codes';
 
-const known = new Set(['IT3100', 'MI1114', 'SSH1111', 'PH1110', 'IT4409Q', 'EM1010', 'IT3930', 'ED3220']);
+const known = new Set(['IT3100', 'MI1114', 'SSH1111', 'PH1110', 'IT4409Q', 'EM1010', 'IT3930', 'ED3220', 'IT3090', 'MI2020', 'IT3280', 'MI1124']);
 
 describe('tách mã học phần từ chữ nhận dạng', () => {
   it('đọc đúng các mã viết rõ, giữ thứ tự, bỏ trùng', () => {
@@ -28,5 +28,11 @@ describe('tách mã học phần từ chữ nhận dạng', () => {
 
   it('chưa mở file: chỉ nhận mã nguyên văn, 4 chữ số', () => {
     expect(extractCodes('IT3100 lT31OO MI1114 TKB20262', undefined)).toEqual({ found: ['IT3100', 'MI1114'], unknown: [] });
+  });
+
+  it('khôi phục chữ "I" mảnh bị mất hoặc đọc thành 1/7 (chỉ khi mã có trong file)', () => {
+    expect(extractCodes('1 T3090 Lập trình\n6 M2020 Cấu trúc\n13 173280 Giải tích\n4 M1124', known).found).toEqual(['IT3090', 'MI2020', 'IT3280', 'MI1124']);
+    // không có trong file thì không đoán
+    expect(extractCodes('T9999 M8888', known)).toEqual({ found: [], unknown: [] });
   });
 });
