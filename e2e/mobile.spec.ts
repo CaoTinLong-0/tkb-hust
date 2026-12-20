@@ -70,3 +70,28 @@ test('bàn phím: Tab tới buổi học trên lưới, Enter mở môn; nút ch
   await page.keyboard.press('Enter');
   await expect(page.locator('.pickers')).toHaveCount(1);
 });
+
+for (const [name, width, height] of [['máy tính', 1400, 860], ['điện thoại', 390, 844]] as const) {
+  test(`chân trang thấy được trên ${name}, không bị ngăn kéo che`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    const side = page.locator('#side');
+    if (width < 900) {
+      await page.click('#drawerBtn'); // lần đầu ngăn kéo mở sẵn -> đóng lại
+      await expect(side).not.toHaveClass(/open/);
+    }
+    await expect(page.locator('.foot')).toContainText('© 2026 CTL');
+    await expect(page.locator('.foot a')).toHaveText(['Mã nguồn', 'Góp ý, báo lỗi']);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    // phần tử nằm trên cùng tại tâm mỗi link phải chính là link đó
+    for (const link of await page.locator('.foot a').all()) {
+      await expect.poll(() => link.evaluate(a => {
+        const r = a.getBoundingClientRect();
+        return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === a;
+      })).toBe(true);
+    }
+    const last = (await page.locator('.foot p').last().boundingBox())!;
+    const limit = width < 900 ? (await side.boundingBox())!.y : height;
+    expect(last.y + last.height).toBeLessThanOrEqual(limit);
+  });
+}

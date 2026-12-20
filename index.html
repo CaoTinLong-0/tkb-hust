@@ -4,6 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tự chọn thời khóa biểu HUST</title>
+<meta name="description" content="Mở file TKB Excel, tự chọn từng lớp và xem trước ngay trên lịch tuần. Chạy trong trình duyệt, không gửi file đi đâu. Trang cá nhân, không phải trang chính thức của trường.">
+<meta name="author" content="CTL">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:title" content="Tự chọn thời khóa biểu HUST">
+<meta property="og:description" content="Mở file TKB Excel, tự chọn từng lớp và xem trước ngay trên lịch tuần.">
+<meta property="og:url" content="https://caotinlong-0.github.io/tkb-hust/">
+<meta property="og:image" content="https://caotinlong-0.github.io/tkb-hust/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <script>
   // áp chế độ sáng/tối đã lưu trước khi vẽ trang để không bị nháy màu
   try { const t = localStorage.getItem('tkb-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
@@ -131,7 +144,12 @@
   </section>
 </main>
 
-<footer class="foot">Chỉ để tham khảo. Luôn kiểm tra lại lớp trên trang đăng ký chính thức trước khi đăng ký.</footer>
+<footer class="foot">
+  <p class="credit"><b>© 2026 CTL</b>
+    <a href="https://github.com/CaoTinLong-0/tkb-hust" target="_blank" rel="noopener">Mã nguồn</a>
+    <a href="https://github.com/CaoTinLong-0/tkb-hust/issues/new?template=gop-y.yml" target="_blank" rel="noopener">Góp ý, báo lỗi</a></p>
+  <p>Chỉ để tham khảo. Luôn kiểm tra lại lớp trên trang đăng ký chính thức trước khi đăng ký.</p>
+</footer>
 
 <script type="module" src="/src/main.ts"></script>
 </body>

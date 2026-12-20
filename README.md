@@ -4,6 +4,8 @@ Trang web tĩnh để xếp thời khóa biểu từ file TKB Excel của ĐHBK 
 rê chuột để xem trước trên lịch, và chỉ nhờ máy tự xếp khi muốn. Mọi thứ chạy trong trình duyệt:
 file TKB không được gửi đi đâu cả.
 
+**Dùng ngay:** https://caotinlong-0.github.io/tkb-hust/ · [Góp ý, báo lỗi](https://github.com/CaoTinLong-0/tkb-hust/issues/new?template=gop-y.yml)
+
 ![Chọn lớp, xem trước trên lịch](docs/img/chon-lop.png)
 
 ## Cách dùng
@@ -79,3 +81,5 @@ File TKB thật của trường **không** đưa lên repo (`*.xlsx`, `*.xls` đ
 - `src/ui/`: giao diện (danh sách môn, lưới tuần, tự xếp, phương án, chia sẻ, ngăn kéo điện thoại).
 - `legacy/`: bản HTML/JS thuần ban đầu, giữ làm chuẩn so sánh hành vi (`test/legacy.test.ts`).
 - `PLAN.md`: kế hoạch theo giai đoạn.
+
+© 2026 CTL. Dự án cá nhân, không phải trang chính thức của trường.

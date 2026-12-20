@@ -1,0 +1,28 @@
+name: Góp ý, báo lỗi
+description: Trang chạy sai, hoặc bạn muốn trang có thêm điều gì
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Cảm ơn bạn! Nội dung ở đây **ai cũng xem được**: đừng ghi thông tin cá nhân (MSSV, email, số điện thoại) và đừng đính kèm file TKB của trường.
+  - type: dropdown
+    id: loai
+    attributes:
+      label: Bạn muốn
+      options:
+        - Báo lỗi
+        - Góp ý
+    validations:
+      required: true
+  - type: textarea
+    id: noi-dung
+    attributes:
+      label: Nội dung
+      description: Nếu báo lỗi, hãy ghi bạn làm gì, trang hiện ra gì, mã học phần / mã lớp liên quan. Có thể dán ảnh chụp màn hình.
+    validations:
+      required: true
+  - type: input
+    id: may
+    attributes:
+      label: Thiết bị và trình duyệt (nếu báo lỗi)
+      placeholder: "iPhone, Safari / Windows, Chrome"

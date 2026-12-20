@@ -303,6 +303,10 @@ label { font-weight: 700; }
 .picked th { border-bottom: var(--b); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
 
 .foot { padding: 18px clamp(16px, 3vw, 32px) 32px; color: var(--mute); font-size: 13px; border-top: var(--b); }
+.foot p { margin: 0 0 4px; }
+.foot .credit { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; }
+.foot .credit b { color: var(--ink); }
+.foot a { color: var(--accent); font-weight: 700; }
 
 @media (max-width: 600px) {
   .stack thead { display: none; }
@@ -322,7 +326,9 @@ label { font-weight: 700; }
   /* điện thoại / máy tính bảng dọc: lịch chiếm màn hình, cột trái thành tấm kéo từ dưới lên */
   .hero { padding-block: 16px 14px; margin-bottom: 0; }
   .hero p { display: none; }
-  .wrap { grid-template-columns: minmax(0, 1fr); padding-bottom: 76px; }
+  .wrap { grid-template-columns: minmax(0, 1fr); padding-bottom: 16px; }
+  .foot { padding-bottom: 84px; } /* chừa chỗ cho thanh ngăn kéo ở đáy */
+  .foot a { display: inline-flex; align-items: center; min-height: 44px; }
   .panel {
     order: -1; top: 0; height: calc(100dvh - 64px); z-index: 10; box-shadow: none; border-radius: 0;
     margin-inline: calc(-1 * clamp(16px, 3vw, 32px)); border-inline: 0;
