@@ -1,6 +1,6 @@
 // Bối cảnh dùng chung giữa các phần giao diện.
 import { dayName, fmt, type ClassInfo, type Component, type Course, type Slot, type Unit } from '../data/model';
-import { unitsClash } from '../engine/conflict';
+import { clashes, tightWarnings, type SlotPair } from '../engine/conflict';
 import { loadState, saveState } from '../store';
 
 export interface Data { classes: Map<string, ClassInfo>; courses: Map<string, Course> }
@@ -41,9 +41,21 @@ export function picks(): Pick[] {
   return out;
 }
 
-/** Phương án u (của môn co, thành phần cid) trùng với lựa chọn nào khác? */
-export const clashesWith = (co: Course, cid: string, u: Unit, list = picks()) =>
-  list.filter(p => !(p.co.key === co.key && p.c.id === cid) && unitsClash(u, p.u));
+/** Các lựa chọn khác (bỏ chính thành phần cid của môn co) */
+const others = (co: Course, cid: string, list: Pick[]) => list.filter(p => !(p.co.key === co.key && p.c.id === cid));
+
+/** Phương án u (của môn co, thành phần cid) trùng với lựa chọn nào khác, kèm buổi trùng cụ thể */
+export const clashesWith = (co: Course, cid: string, u: Unit, list = picks()) => clashes(u, others(co, cid, list));
+
+/** Cảnh báo nhẹ: buổi liền nhau ở khu nhà khác */
+export const warningsWith = (co: Course, cid: string, u: Unit, list = picks()) => tightWarnings(u, others(co, cid, list));
+
+/** "T2 06:45" */
+export const shortSlot = (s: Slot) => `${s.day === 8 ? 'CN' : 'T' + s.day} ${fmt(s.start)}`;
+
+/** "IT3100 (T2 06:45), MI1114 (T5 06:45)" */
+export const clashText = (r: { item: Pick; pairs: SlotPair[] }[]) =>
+  r.map(x => `${x.item.co.hp} (${[...new Set(x.pairs.map(p => shortSlot(p.a)))].join(', ')})`).join(', ');
 
 export const slotText = (s: Slot) =>
   `${dayName(s.day)} ${fmt(s.start)}–${fmt(s.end)}` + (s.weeksText ? ` · tuần ${s.weeksText}` : '') + (s.room ? ` · ${s.room}` : '');

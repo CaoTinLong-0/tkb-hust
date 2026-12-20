@@ -1,7 +1,7 @@
 // Cột trái: chương trình, thêm môn, danh sách môn và các phương án lớp.
 import { unitAllowed, type Course } from '../data/model';
 import { unitHitsOff } from '../engine/conflict';
-import { clashesWith, colorOf, course, ctx, off, picks, save, slotText, unitOf, type Pick } from './ctx';
+import { clashesWith, clashText, colorOf, course, ctx, off, picks, save, slotText, unitOf, warningsWith, type Pick } from './ctx';
 import { $, esc } from './dom';
 import { say } from './msg';
 
@@ -71,7 +71,9 @@ export function renderCourses(): void {
       const u = id ? unitOf(co, c.id, id) : undefined;
       if (!u) return `<span class="state warn">${esc(c.label)}: chưa chọn</span>`;
       const cl = clashesWith(co, c.id, u, list);
-      return `<span class="state ${cl.length ? 'warn' : 'ok'}">${esc(c.label)}: ${esc(u.key.replace('+', ' + '))}${cl.length ? ' · trùng ' + esc([...new Set(cl.map(p => p.co.hp))].join(', ')) : ''}</span>`;
+      const wn = cl.length ? [] : warningsWith(co, c.id, u, list);
+      return `<span class="state ${cl.length ? 'warn' : 'ok'}">${esc(c.label)}: ${esc(u.key.replace('+', ' + '))}${cl.length ? ' · trùng ' + esc(clashText(cl)) : ''}</span>` +
+        (wn.length ? `<span class="state soft">Sát giờ, khác khu: ${esc(wn.map(w => `${w.from} → ${w.to}`).join(', '))}</span>` : '');
     }).join('');
     const open = !!s.open[key];
     return `<article class="course ${open ? 'open' : ''}" id="c-${esc(key)}" style="--c:${colorOf(key)}">
@@ -117,7 +119,8 @@ function renderPickers(co: Course, list: Pick[], offS: Set<string>): string {
         if (dk) tags.push(`<span class="tag ${u.full ? 'red' : ''}">ĐK ${dk}${u.full ? ' · đầy' : ''}</span>`);
         if (u.cancelled) tags.push('<span class="tag red">Hủy</span>');
         if (unitHitsOff(u, offS)) tags.push('<span class="tag">vào buổi muốn nghỉ</span>');
-        if (cl.length) tags.push(`<span class="tag red">Trùng ${esc([...new Set(cl.map(p => p.co.hp))].join(', '))}</span>`);
+        if (cl.length) tags.push(`<span class="tag red">Trùng ${esc(clashText(cl))}</span>`);
+        else for (const w of warningsWith(co, c.id, u, list)) tags.push(`<span class="tag warn" title="Hai buổi chỉ cách ${w.gap} phút">Sát giờ ${esc(w.item.co.hp)}: ${esc(w.from)} → ${esc(w.to)}</span>`);
         const notes = [...new Set(u.classes.map(x => x.note).filter(Boolean))];
         if (notes.length) tags.push(`<span class="tag note">${esc(notes.join(' · '))}</span>`);
         return `<button type="button" class="unit ${on ? 'on' : ''} ${cl.length ? 'clash' : ''}" data-act="pick" data-k="${esc(co.key)}" data-c="${c.id}" data-u="${esc(u.key)}" aria-pressed="${on}">
