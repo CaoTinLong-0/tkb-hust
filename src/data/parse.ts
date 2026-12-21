@@ -55,8 +55,12 @@ function matchNames(row: Row): ColMap {
 // ---- đoán cột theo nội dung ----
 const RE_HP = /^[A-Z]{2,4}\d{3,5}[A-Z]?$/;
 const RE_ID = /^\d{6}$/;
-const RE_TIME = /^\d{1,2}[:hH.]?\d{2}\s*[-–]\s*\d{1,2}[:hH.]?\d{2}$/;
-const RE_WEEKS = /^\d{1,2}(\s*[-–]\s*\d{1,2})?(\s*[,;]\s*\d{1,2}(\s*[-–]\s*\d{1,2})?)*$/;
+/** "đến" giữa hai số: mọi kiểu gạch ngang (gạch thường, ngắn, dài, dấu trừ, gạch không ngắt dòng, toàn khổ),
+ *  dấu ~, mũi tên, "..", chữ "đến" / "tới". File của trường không phải lúc nào cũng dùng đúng dấu "-". */
+const DASH = String.raw`(?:[-\u2010-\u2015\u2212\uFE58\uFE63\uFF0D~\u2192]|->|\.\.|đến|tới)`;
+const RE_TIME = new RegExp(String.raw`^\d{1,2}[:hH.]?\d{2}\s*${DASH}\s*\d{1,2}[:hH.]?\d{2}$`, 'i');
+const RE_WEEKS = new RegExp(String.raw`^\d{1,2}(\s*${DASH}\s*\d{1,2})?(\s*[,;]\s*\d{1,2}(\s*${DASH}\s*\d{1,2})?)*$`, 'i');
+const RE_WEEKS_SEP = new RegExp(String.raw`${DASH}|[,;]`, 'i');
 const RE_DAY = /^(?:(?:thu|t)?[2-8]|cn|chunhat)$/; // so với giá trị đã norm()
 const KIPS = new Set(['sang', 'chieu', 'toi']);
 const TYPES = new Set(['lt', 'bt', 'ltbt', 'tn', 'da', 'th', 'tt', 'datn', 'thinghiem', 'lythuyet', 'baitap']);
@@ -92,7 +96,7 @@ function guessColumns(rows: Row[], from: number, col: ColMap): ColKey[] {
   }
   pick('time', vs => dense(vs) && share(vs, v => RE_TIME.test(v)) >= 0.9);
   pick('day', vs => dense(vs) && vs.every(v => RE_DAY.test(norm(v))));
-  pick('weeks', vs => dense(vs) && share(vs, v => RE_WEEKS.test(v)) >= 0.9 && share(vs, v => /[-–,;]/.test(v)) >= 0.5);
+  pick('weeks', vs => dense(vs) && share(vs, v => RE_WEEKS.test(v)) >= 0.9 && share(vs, v => RE_WEEKS_SEP.test(v)) >= 0.5);
   pick('kip', vs => share(vs, v => KIPS.has(norm(v))) >= 0.9);
   pick('type', vs => dense(vs) && share(vs, v => TYPES.has(norm(v))) >= 0.9);
   pick('prog', vs => dense(vs) && new Set(vs).size <= 30 && vs.every(v => v.length <= 30 && v === v.toUpperCase()) && vs.some(v => PROG_HINT.test(norm(v))));
@@ -140,8 +144,10 @@ export const S_START: Record<number, number> = { 1: 405, 2: 450, 3: 505, 4: 560,
 export const S_END: Record<number, number> = { 1: 450, 2: 495, 3: 550, 4: 605, 5: 660, 6: 705, 7: 795, 8: 840, 9: 895, 10: 950, 11: 1005, 12: 1050, 13: 1110, 14: 1155, 15: 1210 };
 
 /** "0645-0910" -> [405, 550] */
+const RE_TIME_IN = new RegExp(String.raw`(\d{1,2})[:hH.]?(\d{2})\s*${DASH}\s*(\d{1,2})[:hH.]?(\d{2})`, 'i');
+
 export function parseTime(t: unknown): [number, number] | null {
-  const m = String(t ?? '').match(/(\d{1,2})[:hH.]?(\d{2})\s*[-–]\s*(\d{1,2})[:hH.]?(\d{2})/);
+  const m = String(t ?? '').normalize('NFC').match(RE_TIME_IN);
   if (!m) return null;
   const a = +m[1] * 60 + +m[2], b = +m[3] * 60 + +m[4];
   return b > a ? [a, b] : null;
@@ -161,14 +167,15 @@ export function timeFromPeriods(kip: unknown, bd: unknown, kt: unknown): [number
   return s && e && e > s ? [s, e] : null;
 }
 
-/** "2-9,11-18" -> {2..9, 11..18} */
+/** Một tuần hoặc một khoảng tuần: "22", "22-25", "22 − 25", "22 đến tuần 25" */
+const RE_WEEK_PART = new RegExp(String.raw`(\d+)(?:\s*${DASH}\s*(?:tuần\s*)?(\d+))?`, 'gi');
+
+/** "2-9,11-18" -> {2..9, 11..18}; "22-25" là từ tuần 22 đến tuần 25 (kể cả khi viết bằng dấu gạch khác) */
 export function parseWeeks(w: unknown): Set<number> {
   const out = new Set<number>();
-  const text = String(w ?? '').replace(/\s*[-–]\s*/g, '-');
-  for (const part of text.split(/[,;\s]+/)) {
-    const m = part.match(/^(\d+)(?:-(\d+))?$/);
-    if (!m) continue;
-    const a = +m[1], b = m[2] ? +m[2] : a;
+  for (const m of String(w ?? '').normalize('NFC').matchAll(RE_WEEK_PART)) {
+    let a = +m[1], b = m[2] ? +m[2] : a;
+    if (a > b) [a, b] = [b, a]; // "25-22" vẫn là 22..25
     for (let i = a; i <= b && i - a < 60; i++) out.add(i);
   }
   return out;

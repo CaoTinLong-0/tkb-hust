@@ -1,6 +1,6 @@
 // Giai đoạn 1: đọc file TKB chắc chắn.
 import { describe, expect, it } from 'vitest';
-import { junkSheet, messySheet, standardSheet, unnamedSheet } from './fixtures/data';
+import { HEADER, junkSheet, messySheet, standardSheet, toRow, unnamedSheet } from './fixtures/data';
 import { roundTrip } from './helpers';
 import { parseDay, parseSheets, parseTime, parseWeeks, timeFromPeriods } from '../src/data/parse';
 
@@ -15,6 +15,7 @@ describe('các hàm đọc giá trị', () => {
     expect(parseTime('0645-0910')).toEqual([hm(6, 45), hm(9, 10)]);
     expect(parseTime('645-910')).toEqual([hm(6, 45), hm(9, 10)]);
     expect(parseTime('17:45 – 20:10')).toEqual([hm(17, 45), hm(20, 10)]);
+    for (const t of ['0645−0910', '0645—0910', '06:45 ‑ 09:10', '0645 ~ 0910', '0645 đến 0910']) expect(parseTime(t), t).toEqual([hm(6, 45), hm(9, 10)]);
     expect(parseTime('NULL')).toBeNull();
   });
   it('tiết + kíp: sáng, chiều, tối', () => {
@@ -32,6 +33,19 @@ describe('các hàm đọc giá trị', () => {
     expect([...parseWeeks('2 - 9')]).toEqual(range(2, 9));
     expect([...parseWeeks('2–4; 6')]).toEqual([2, 3, 4, 6]);
     expect(parseWeeks('NULL').size).toBe(0);
+  });
+  it('tuần: "22-25" là từ tuần 22 đến tuần 25, với mọi kiểu dấu gạch / chữ "đến"', () => {
+    const r = range(22, 25);
+    // gạch thường, gạch ngắn, gạch dài, dấu trừ, gạch không ngắt dòng, gạch Unicode, gạch toàn khổ, dấu ~
+    for (const d of ['-', '–', '—', '−', '‑', '‐', '‒', '―', '－', '~']) {
+      expect([...parseWeeks(`22${d}25`)], `22${d}25`).toEqual(r);
+      expect([...parseWeeks(`22 ${d} 25`)], `22 ${d} 25`).toEqual(r);
+    }
+    for (const w of ['22 đến 25', '22 tới 25', 'Tuần 22 đến tuần 25', '22->25', '22 → 25', '22..25', 'T22-25', 'Tuần 22-25', '22-25.', '22\u00a0-\u00a025', '25-22']) {
+      expect([...parseWeeks(w)], w).toEqual(r);
+    }
+    expect([...parseWeeks('22−25, 27 — 28; 30')]).toEqual([...r, 27, 28, 30]);
+    expect([...parseWeeks('22 25')]).toEqual([22, 25]); // không có dấu gạch: hai tuần riêng
   });
   it('thứ', () => {
     expect(['2', '7', '8', 'CN', 'Chủ nhật', 'Thứ 3', 'T5'].map(parseDay)).toEqual([2, 7, 8, 8, 8, 3, 5]);
@@ -135,4 +149,20 @@ it('báo tiến độ khi đọc', () => {
   expect(seen.length).toBeGreaterThan(3);
   expect(seen.at(-1)).toBe(1);
   expect(seen).toEqual([...seen].sort((a, b) => a - b));
+});
+
+describe('file ghi tuần / giờ bằng dấu gạch khác (dấu trừ, gạch dài, "đến")', () => {
+  const rows = [
+    toRow({ id: '180001', hp: 'ED3220', name: 'Kỹ năng mềm', thu: '3', tg: '0645−0910', tuan: '22 − 25' }),
+    toRow({ id: '180002', hp: 'ED3220', name: 'Kỹ năng mềm', thu: '4', tg: '1230—1455', tuan: '22—25, 27 đến 29' }),
+    toRow({ id: '180003', hp: 'ED3220', name: 'Kỹ năng mềm', thu: '5', tg: '1230-1455', tuan: '22-25' }),
+  ];
+  const expected = (r: ReturnType<typeof roundTrip>) => {
+    expect(slotsOf(r, '180001')).toEqual([{ day: 3, start: hm(6, 45), end: hm(9, 10), weeks: range(22, 25) }]);
+    expect(slotsOf(r, '180002')).toEqual([{ day: 4, start: hm(12, 30), end: hm(14, 55), weeks: [...range(22, 25), ...range(27, 29)] }]);
+    expect(r.classes.get('180001')!.slots[0].weeksText).toBe('22 − 25'); // vẫn hiển thị đúng như trong file
+  };
+  it('có tên cột', () => expected(roundTrip([{ name: 'TKB', rows: [HEADER, ...rows] }])));
+  it('không có tên cột (đoán cột theo nội dung)', () =>
+    expected(roundTrip([{ name: 'TKB', rows: [HEADER.map((_, i) => 'Cột ' + (i + 1)), ...rows, ...unnamedSheet().slice(1)] }])));
 });
