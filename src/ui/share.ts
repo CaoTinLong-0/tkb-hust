@@ -1,4 +1,4 @@
-// Chia sẻ link, xuất ảnh PNG, lịch .ics, in.
+// Chia sẻ link, xuất ảnh PNG, lịch .ics, bảng Excel, in.
 import { buildIcs, isDate, type IcsSession } from '../export/ics';
 import { addPlan } from '../export/plans';
 import { drawSchedule, type PngBlock } from '../export/png';
@@ -14,6 +14,8 @@ let pending: string[] | null = null;
 
 const ids = () => [...new Set(picks().flatMap(p => p.u.classes.map(x => x.id)))];
 const planName = () => ctx.state.plans[ctx.state.plan]?.name ?? 'A';
+/** Tổng tín chỉ (mỗi môn tính một lần) */
+const credits = (list = picks()) => list.reduce((n, p, i) => n + (list.findIndex(q => q.co.key === p.co.key) === i ? p.co.credits || 0 : 0), 0);
 const safeName = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'tkb';
 
 function download(blob: Blob, name: string): void {
@@ -101,7 +103,7 @@ async function exportPng(): Promise<void> {
     blocks.push({ day: s.day, start: s.start, end: s.end, color: colorOf(p.co.key), title: p.co.hp, lines: [`${s.classId}${s.type ? ' · ' + s.type : ''}`, s.room, s.weeksText ? 'T.' + s.weeksText : ''].filter(Boolean),
       clash: list.some(q => q !== p && q.u.slots.some(t => slotsClash(s, t))) });
   }
-  const cr = list.reduce((n, p, i) => n + (list.findIndex(q => q.co.key === p.co.key) === i ? p.co.credits || 0 : 0), 0);
+  const cr = credits(list);
   const dark = current() === 'dark';
   const cv = drawSchedule(blocks, {
     title: `Thời khóa biểu · ${planName()}`,
@@ -115,6 +117,20 @@ async function exportPng(): Promise<void> {
   }, 'image/png');
 }
 
+async function exportXlsx(): Promise<void> {
+  const list = picks();
+  if (!list.length) return say('Chưa chọn lớp nào.');
+  let mod: typeof import('../export/xlsx');
+  // SheetJS chỉ nạp khi bấm xuất, trang mở ra không nặng thêm
+  try { mod = await import('../export/xlsx'); } catch { return say('Không tải được phần xuất Excel. Kiểm tra mạng rồi thử lại.'); }
+  const bytes = mod.buildXlsx(list.map(p => ({ key: p.co.key, hp: p.co.hp, name: p.co.name, credits: p.co.credits, classes: p.u.classes })), {
+    title: `Thời khóa biểu · ${planName()}`,
+    subtitle: `${credits(list)} tín chỉ · ${ids().length} lớp${ctx.state.fileName ? ' · ' + ctx.state.fileName : ''}`,
+  });
+  download(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `tkb-${safeName(planName())}.xlsx`);
+  say('Đã tải bảng Excel (sheet “Danh sách lớp” và “Lịch tuần”).');
+}
+
 export function initShare(): void {
   const s = ctx.state;
   $<HTMLInputElement>('termStart').value = s.termStart;
@@ -126,6 +142,7 @@ export function initShare(): void {
     void copy(url, `Đã sao chép link chia sẻ ${list.length} lớp. Người nhận mở link và cùng file TKB là thấy.`, 'Link chia sẻ:');
   });
   $('icsBtn').addEventListener('click', exportIcs);
+  $('xlsxBtn').addEventListener('click', () => void exportXlsx());
   $('pngBtn').addEventListener('click', () => void exportPng());
   window.addEventListener('hashchange', applyShare);
 }

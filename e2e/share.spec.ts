@@ -1,6 +1,7 @@
 // Giai đoạn 6: nhiều phương án, link chia sẻ, xuất .ics / PNG.
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import * as XLSX from 'xlsx';
 import { fileURLToPath } from 'node:url';
 
 const fixture = (f: string) => fileURLToPath(new URL('../test/fixtures/out/' + f, import.meta.url));
@@ -86,7 +87,7 @@ test('nhiều phương án: mới, nhân bản, đổi tên, so sánh, xóa, lư
   await expect(page.locator('#c-MI1114\\|CT\\ CHUẨN .state.ok')).toContainText('160010');
 });
 
-test('xuất .ics và PNG', async ({ page }) => {
+test('xuất .ics, Excel và PNG', async ({ page }) => {
   await open(page);
   await pickSome(page);
   await page.click('#exportBox summary');
@@ -102,6 +103,15 @@ test('xuất .ics và PNG', async ({ page }) => {
   expect(text).toContain('SUMMARY:IT3100');
   await expect(page.locator('#msg')).toContainText('lùi về thứ Hai');
   await expect(page.locator('#msg')).toContainText('15/02/2027');
+
+  const [xlsx] = await Promise.all([page.waitForEvent('download'), page.click('#xlsxBtn')]);
+  expect(xlsx.suggestedFilename()).toBe('tkb-A.xlsx');
+  const wb = XLSX.read(readFileSync(await xlsx.path()), { type: 'buffer' });
+  expect(wb.SheetNames).toEqual(['Danh sách lớp', 'Lịch tuần']);
+  const list = XLSX.utils.sheet_to_json<string[]>(wb.Sheets['Danh sách lớp'], { header: 1, defval: '' });
+  expect(list[0][0]).toBe('Thời khóa biểu · A');
+  expect(list.slice(4).map(r => r[3]).filter(Boolean)).toEqual(['160001', '160003', '160011', '160011', '160021']);
+  await expect(page.locator('#msg')).toContainText('Đã tải bảng Excel');
 
   const [png] = await Promise.all([page.waitForEvent('download'), page.click('#pngBtn')]);
   expect(png.suggestedFilename()).toBe('tkb-A.png');
