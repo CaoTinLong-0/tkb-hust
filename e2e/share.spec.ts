@@ -107,10 +107,15 @@ test('xuất .ics, Excel và PNG', async ({ page }) => {
   const [xlsx] = await Promise.all([page.waitForEvent('download'), page.click('#xlsxBtn')]);
   expect(xlsx.suggestedFilename()).toBe('tkb-A.xlsx');
   const wb = XLSX.read(readFileSync(await xlsx.path()), { type: 'buffer' });
-  expect(wb.SheetNames).toEqual(['Danh sách lớp', 'Lịch tuần']);
+  expect(wb.SheetNames).toEqual(['Lịch tuần', 'Danh sách lớp']);
   const list = XLSX.utils.sheet_to_json<string[]>(wb.Sheets['Danh sách lớp'], { header: 1, defval: '' });
   expect(list[0][0]).toBe('Thời khóa biểu · A');
-  expect(list.slice(4).map(r => r[3]).filter(Boolean)).toEqual(['160001', '160003', '160011', '160011', '160021']);
+  expect(list.slice(4).map(r => r[3]).filter(v => /^\d{6}$/.test(v))).toEqual(['160001', '160003', '160011', '160011', '160021']);
+  // khối tô màu theo môn trên lịch tuần: IT3100 là môn đầu tiên -> màu đầu tiên của bảng màu
+  expect(wb.Sheets['Lịch tuần']['!merges']?.length).toBeGreaterThan(5);
+  const wbs = XLSX.read(readFileSync(await xlsx.path()), { type: 'buffer', cellStyles: true });
+  const cells = Object.entries(wbs.Sheets['Lịch tuần']).filter(([k]) => !k.startsWith('!')) as [string, XLSX.CellObject][];
+  expect(cells.some(([, c]) => String(c.v).startsWith('IT3100\n160001') && c.s?.fgColor?.rgb === '3A10E5')).toBe(true);
   await expect(page.locator('#msg')).toContainText('Đã tải bảng Excel');
 
   const [png] = await Promise.all([page.waitForEvent('download'), page.click('#pngBtn')]);

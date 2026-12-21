@@ -2,6 +2,7 @@
 import { buildIcs, isDate, type IcsSession } from '../export/ics';
 import { addPlan } from '../export/plans';
 import { drawSchedule, type PngBlock } from '../export/png';
+import { buildXlsx } from '../export/xlsx';
 import { parseShareHash, restoreFromIds, shareHash } from '../export/share';
 import { slotsClash } from '../engine/conflict';
 import { closeAuto } from './auto';
@@ -117,18 +118,15 @@ async function exportPng(): Promise<void> {
   }, 'image/png');
 }
 
-async function exportXlsx(): Promise<void> {
+function exportXlsx(): void {
   const list = picks();
   if (!list.length) return say('Chưa chọn lớp nào.');
-  let mod: typeof import('../export/xlsx');
-  // SheetJS chỉ nạp khi bấm xuất, trang mở ra không nặng thêm
-  try { mod = await import('../export/xlsx'); } catch { return say('Không tải được phần xuất Excel. Kiểm tra mạng rồi thử lại.'); }
-  const bytes = mod.buildXlsx(list.map(p => ({ key: p.co.key, hp: p.co.hp, name: p.co.name, credits: p.co.credits, classes: p.u.classes })), {
+  const bytes = buildXlsx(list.map(p => ({ key: p.co.key, hp: p.co.hp, name: p.co.name, credits: p.co.credits, color: colorOf(p.co.key), classes: p.u.classes })), {
     title: `Thời khóa biểu · ${planName()}`,
     subtitle: `${credits(list)} tín chỉ · ${ids().length} lớp${ctx.state.fileName ? ' · ' + ctx.state.fileName : ''}`,
   });
   download(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `tkb-${safeName(planName())}.xlsx`);
-  say('Đã tải bảng Excel (sheet “Danh sách lớp” và “Lịch tuần”).');
+  say('Đã tải bảng Excel (sheet “Lịch tuần” và “Danh sách lớp”).');
 }
 
 export function initShare(): void {
@@ -142,7 +140,7 @@ export function initShare(): void {
     void copy(url, `Đã sao chép link chia sẻ ${list.length} lớp. Người nhận mở link và cùng file TKB là thấy.`, 'Link chia sẻ:');
   });
   $('icsBtn').addEventListener('click', exportIcs);
-  $('xlsxBtn').addEventListener('click', () => void exportXlsx());
+  $('xlsxBtn').addEventListener('click', exportXlsx);
   $('pngBtn').addEventListener('click', () => void exportPng());
   window.addEventListener('hashchange', applyShare);
 }
