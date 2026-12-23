@@ -96,12 +96,12 @@ async function exportPng(): Promise<void> {
   const list = picks();
   if (!list.length) return say('Chưa chọn lớp nào.');
   // canvas không tự chờ font: nạp trước để ảnh dùng đúng Archivo
-  try { await Promise.all([400, 500, 800, 900].map(w => document.fonts.load(`${w} 14px "Archivo Variable"`, 'Thời khóa biểu'))); } catch { /* dùng font dự phòng */ }
+  try { await Promise.all([500, 600, 700, 800, 900].map(w => document.fonts.load(`${w} 14px "Archivo Variable"`, 'Thời khóa biểu'))); } catch { /* dùng font dự phòng */ }
   const week = ctx.state.week;
   const blocks: PngBlock[] = [];
   for (const p of list) for (const s of p.u.slots) {
     if (week && s.weeks.size && !s.weeks.has(week)) continue;
-    blocks.push({ day: s.day, start: s.start, end: s.end, color: colorOf(p.co.key), title: p.co.hp, lines: [`${s.classId}${s.type ? ' · ' + s.type : ''}`, s.room, s.weeksText ? 'T.' + s.weeksText : ''].filter(Boolean),
+    blocks.push({ day: s.day, start: s.start, end: s.end, color: colorOf(p.co.key), title: p.co.hp, name: p.co.name, lines: [`${s.classId}${s.type ? ' · ' + s.type : ''}`, s.room, s.weeksText ? 'T.' + s.weeksText : ''].filter(Boolean),
       clash: list.some(q => q !== p && q.u.slots.some(t => slotsClash(s, t))) });
   }
   const cr = credits(list);

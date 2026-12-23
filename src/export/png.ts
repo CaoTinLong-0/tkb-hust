@@ -1,11 +1,39 @@
 // Vẽ thời khóa biểu ra canvas để tải ảnh PNG (không cần thư viện chụp màn hình).
 import { assignLanes } from '../engine/lanes';
 
-export interface PngBlock { day: number; start: number; end: number; color: string; title: string; lines: string[]; clash?: boolean }
+export interface PngBlock { day: number; start: number; end: number; color: string; title: string; name: string; lines: string[]; clash?: boolean }
 export interface PngOptions { title: string; subtitle?: string; dark?: boolean; scale?: number }
 
 const DAYS = [2, 3, 4, 5, 6, 7, 8];
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+
+type Measure = (t: string) => number;
+
+/** Cắt bớt chữ cho vừa bề rộng, thêm … ở cuối */
+function fitText(t: string, max: number, measure: Measure): string {
+  if (measure(t) <= max) return t;
+  while (t.length > 1 && measure(t + '…') > max) t = t.slice(0, -1);
+  return t.trimEnd() + '…';
+}
+
+/** Xuống dòng theo từ, tối đa maxLines dòng; dòng cuối còn thừa chữ thì cắt bằng … */
+export function wrapText(text: string, max: number, maxLines: number, measure: Measure): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  const out: string[] = [];
+  while (words.length && out.length < maxLines) {
+    if (out.length === maxLines - 1) { out.push(fitText(words.join(' '), max, measure)); break; }
+    let line = words.shift()!;
+    while (words.length && measure(line + ' ' + words[0]) <= max) line += ' ' + words.shift();
+    out.push(fitText(line, max, measure));
+  }
+  return out;
+}
+
+/** Chia số dòng còn trống dưới mã học phần: tên môn có ít nhất 1 dòng, tối đa 3, phần còn lại cho giờ/lớp/phòng/tuần */
+export function blockLines(name: string, info: string[], max: number, room: number, measure: Measure): { name: string[]; info: string[] } {
+  const n = wrapText(name, max, Math.min(room, 3, Math.max(1, room - info.length)), measure);
+  return { name: n, info: info.slice(0, Math.max(0, room - n.length)) };
+}
 
 export function drawSchedule(blocks: PngBlock[], o: PngOptions): HTMLCanvasElement {
   const scale = o.scale ?? 2;
@@ -15,7 +43,7 @@ export function drawSchedule(blocks: PngBlock[], o: PngOptions): HTMLCanvasEleme
   const days = blocks.some(b => b.day === 8) ? DAYS : DAYS.slice(0, 6);
   let top = 6 * 60 + 30, bot = 17 * 60 + 30;
   for (const b of blocks) { top = Math.min(top, Math.floor(b.start / 60) * 60); bot = Math.max(bot, Math.ceil(b.end / 60) * 60); }
-  const W = 1200, padX = 24, timeW = 48, titleH = o.subtitle ? 74 : 54, headH = 34, hourH = 58;
+  const W = 1200, padX = 24, timeW = 48, titleH = o.subtitle ? 74 : 54, headH = 34, hourH = 76;
   const colW = (W - padX * 2 - timeW) / days.length;
   const H = titleH + headH + ((bot - top) / 60) * hourH + 40;
   const cv = document.createElement('canvas');
@@ -24,11 +52,8 @@ export function drawSchedule(blocks: PngBlock[], o: PngOptions): HTMLCanvasEleme
   const g = cv.getContext('2d')!;
   g.scale(scale, scale);
   const font = (w: number, px: number) => `${w} ${px}px "Archivo Variable", Archivo, "Helvetica Neue", Arial, sans-serif`;
-  const fit = (t: string, max: number) => {
-    if (g.measureText(t).width <= max) return t;
-    while (t.length > 1 && g.measureText(t + '…').width > max) t = t.slice(0, -1);
-    return t + '…';
-  };
+  const measure: Measure = t => g.measureText(t).width;
+  const fit = (t: string, max: number) => fitText(t, max, measure);
 
   g.fillStyle = C.bg;
   g.fillRect(0, 0, W, H);
@@ -79,9 +104,12 @@ export function drawSchedule(blocks: PngBlock[], o: PngOptions): HTMLCanvasEleme
       g.fillStyle = '#ffffff';
       g.font = font(900, 13);
       g.fillText(fit(b.title, bw - 10), bx + 5, by + 5);
+      const room = Math.max(0, Math.floor((bh - 25) / 14)); // số dòng 14px còn vừa dưới mã học phần
+      g.font = font(700, 11);
+      const t = blockLines(b.name, [`${hhmm(b.start)}–${hhmm(b.end)}`, ...b.lines], bw - 10, room, measure);
+      t.name.forEach((s, k) => g.fillText(s, bx + 5, by + 23 + k * 14));
       g.font = font(500, 11);
-      const lines = [`${hhmm(b.start)}–${hhmm(b.end)}`, ...b.lines];
-      lines.forEach((t, k) => { if (by + 24 + k * 14 + 12 < by + bh) g.fillText(fit(t, bw - 10), bx + 5, by + 23 + k * 14); });
+      t.info.forEach((s, k) => g.fillText(fit(s, bw - 10), bx + 5, by + 23 + (t.name.length + k) * 14));
       g.restore();
     }
   });

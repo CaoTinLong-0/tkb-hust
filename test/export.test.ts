@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildIcs, fold, icsText, sessionDate, type IcsSession } from '../src/export/ics';
 import { addPlan, duplicatePlan, removePlan, renamePlan, switchPlan, syncPlan, type PlanState } from '../src/export/plans';
+import { blockLines, wrapText } from '../src/export/png';
 import { parseShareHash, restoreFromIds, shareHash } from '../src/export/share';
 import { standardSheet } from './fixtures/data';
 import { roundTrip } from './helpers';
@@ -84,5 +85,28 @@ describe('nhiều phương án', () => {
     removePlan(s, 1);
     removePlan(s, 0); // không xóa phương án cuối cùng
     expect(s.plans.map(p => p.name)).toEqual(['B']);
+  });
+});
+
+describe('chữ trong khối của ảnh PNG', () => {
+  const len = (t: string) => t.length; // giả lập: mỗi ký tự rộng 1
+  it('xuống dòng theo từ, quá số dòng thì cắt bằng …', () => {
+    expect(wrapText('Giải tích I', 20, 2, len)).toEqual(['Giải tích I']);
+    expect(wrapText('Lập trình hướng đối tượng', 15, 2, len)).toEqual(['Lập trình hướng', 'đối tượng']);
+    expect(wrapText('Lập trình hướng đối tượng', 10, 2, len)).toEqual(['Lập trình', 'hướng đối…']);
+    expect(wrapText('Lập trình hướng đối tượng', 15, 1, len)).toEqual(['Lập trình hướn…']);
+    expect(wrapText('', 10, 2, len)).toEqual([]);
+    expect(wrapText('Giải tích', 10, 0, len)).toEqual([]);
+  });
+  it('một từ dài hơn khối thì cắt, không tràn', () => {
+    for (const l of wrapText('Electromagnetism cơ bản', 6, 3, len)) expect(l.length).toBeLessThanOrEqual(6);
+  });
+  it('luôn có tên môn; chật thì tên nhường chỗ cho giờ, lớp, phòng', () => {
+    const info = ['06:45–08:20', '160001 · LT', 'D9-101'];
+    const name = 'Lập trình hướng đối tượng';
+    expect(blockLines(name, info, 10, 6, len)).toEqual({ name: ['Lập trình', 'hướng đối', 'tượng'], info });
+    expect(blockLines(name, info, 15, 4, len)).toEqual({ name: ['Lập trình hướn…'], info });
+    expect(blockLines(name, info, 15, 2, len)).toEqual({ name: ['Lập trình hướn…'], info: ['06:45–08:20'] });
+    expect(blockLines('', info, 15, 2, len)).toEqual({ name: [], info: info.slice(0, 2) });
   });
 });
