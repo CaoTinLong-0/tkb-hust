@@ -29,10 +29,12 @@ export function wrapText(text: string, max: number, maxLines: number, measure: M
   return out;
 }
 
-/** Chia số dòng còn trống dưới mã học phần: tên môn có ít nhất 1 dòng, tối đa 3, phần còn lại cho giờ/lớp/phòng/tuần */
-export function blockLines(name: string, info: string[], max: number, room: number, measure: Measure): { name: string[]; info: string[] } {
-  const n = wrapText(name, max, Math.min(room, 3, Math.max(1, room - info.length)), measure);
-  return { name: n, info: info.slice(0, Math.max(0, room - n.length)) };
+const NAME_H = 17, INFO_H = 14; // chiều cao một dòng tên môn / một dòng thông tin (px)
+
+/** Chia chiều cao khối: tên môn (chữ to) có ít nhất 1 dòng, tối đa 3, phần còn lại cho mã/giờ/lớp/phòng/tuần */
+export function blockLines(name: string, info: string[], max: number, height: number, measure: Measure): { name: string[]; info: string[] } {
+  const n = wrapText(name, max, Math.min(3, Math.max(1, Math.floor((height - info.length * INFO_H) / NAME_H))), measure);
+  return { name: n, info: info.slice(0, Math.max(0, Math.floor((height - n.length * NAME_H) / INFO_H))) };
 }
 
 export function drawSchedule(blocks: PngBlock[], o: PngOptions): HTMLCanvasElement {
@@ -102,14 +104,13 @@ export function drawSchedule(blocks: PngBlock[], o: PngOptions): HTMLCanvasEleme
       g.save();
       g.beginPath(); g.rect(bx, by, bw, bh); g.clip();
       g.fillStyle = '#ffffff';
-      g.font = font(900, 13);
-      g.fillText(fit(b.title, bw - 10), bx + 5, by + 5);
-      const room = Math.max(0, Math.floor((bh - 25) / 14)); // số dòng 14px còn vừa dưới mã học phần
-      g.font = font(700, 11);
-      const t = blockLines(b.name, [`${hhmm(b.start)}–${hhmm(b.end)}`, ...b.lines], bw - 10, room, measure);
-      t.name.forEach((s, k) => g.fillText(s, bx + 5, by + 23 + k * 14));
+      const time = `${hhmm(b.start)}–${hhmm(b.end)}`;
+      g.font = font(900, 14);
+      // không có tên môn thì mã học phần làm dòng chính
+      const t = blockLines(b.name || b.title, [...(b.name ? [b.title] : []), time, ...b.lines], bw - 10, bh - 7, measure);
+      t.name.forEach((s, k) => g.fillText(s, bx + 5, by + 5 + k * NAME_H));
       g.font = font(500, 11);
-      t.info.forEach((s, k) => g.fillText(fit(s, bw - 10), bx + 5, by + 23 + (t.name.length + k) * 14));
+      t.info.forEach((s, k) => g.fillText(fit(s, bw - 10), bx + 5, by + 6 + t.name.length * NAME_H + k * INFO_H));
       g.restore();
     }
   });

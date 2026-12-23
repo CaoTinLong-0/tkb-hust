@@ -102,11 +102,11 @@ describe('chữ trong khối của ảnh PNG', () => {
     for (const l of wrapText('Electromagnetism cơ bản', 6, 3, len)) expect(l.length).toBeLessThanOrEqual(6);
   });
   it('luôn có tên môn; chật thì tên nhường chỗ cho giờ, lớp, phòng', () => {
-    const info = ['06:45–08:20', '160001 · LT', 'D9-101'];
+    const info = ['IT3100', '06:45–08:20', '160001 · LT', 'D9-101']; // 4 dòng = 56px, mỗi dòng tên 17px
     const name = 'Lập trình hướng đối tượng';
-    expect(blockLines(name, info, 10, 6, len)).toEqual({ name: ['Lập trình', 'hướng đối', 'tượng'], info });
-    expect(blockLines(name, info, 15, 4, len)).toEqual({ name: ['Lập trình hướn…'], info });
-    expect(blockLines(name, info, 15, 2, len)).toEqual({ name: ['Lập trình hướn…'], info: ['06:45–08:20'] });
-    expect(blockLines('', info, 15, 2, len)).toEqual({ name: [], info: info.slice(0, 2) });
+    expect(blockLines(name, info, 10, 107, len)).toEqual({ name: ['Lập trình', 'hướng đối', 'tượng'], info });
+    expect(blockLines(name, info, 15, 73, len)).toEqual({ name: ['Lập trình hướn…'], info });
+    expect(blockLines(name, info, 15, 46, len)).toEqual({ name: ['Lập trình hướn…'], info: ['IT3100', '06:45–08:20'] });
+    expect(blockLines('', info, 15, 28, len)).toEqual({ name: [], info: info.slice(0, 2) });
   });
 });
